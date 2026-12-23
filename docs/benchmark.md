@@ -10,18 +10,26 @@ dispatch in the baseline (`bd30a68`).
 
 ### Native x86-64 synthesis
 
-On an AMD Ryzen 7 PRO 5850U running Linux we pinned one thread to logical
-CPU 1 at nice level 10. We used the layer test's fixed input and seed 19
+On both Linux systems we pinned one thread to logical CPU 1 at nice level 10.
+Both machines ran the same binaries with the layer test's fixed input and seed 19
 with the noise cache active. After five warm-ups each run timed 100
 iterations from acoustic inference through spectral synthesis, excluding
 text processing, PCM normalization and transport. Each cell is the median
 of five runs, cycling through the three builds in table order.
 
-| Build | Median | P95 |
-| --- | ---: | ---: |
-| Baseline | 12.169 ms | 12.479 ms |
-| New code with custom AVX2 kernels disabled | 12.172 ms | 12.382 ms |
-| New code with runtime dispatch | 11.585 ms | 11.835 ms |
+| CPU | Build | Median | P95 |
+| --- | --- | ---: | ---: |
+| AMD Ryzen 7 PRO 5850U | Baseline | 12.169 ms | 12.479 ms |
+| AMD Ryzen 7 PRO 5850U | Custom AVX2 kernels disabled | 12.172 ms | 12.382 ms |
+| AMD Ryzen 7 PRO 5850U | Runtime dispatch | 11.585 ms | 11.835 ms |
+| Intel Core i5-8250U | Baseline | 14.999 ms | 15.444 ms |
+| Intel Core i5-8250U | Custom AVX2 kernels disabled | 15.013 ms | 15.448 ms |
+| Intel Core i5-8250U | Runtime dispatch | 14.123 ms | 14.583 ms |
+
+Compared with the baseline, runtime dispatch reduced median synthesis time
+by 4.8% on the Ryzen and 5.8% on the i5. These measurements cover a single
+2.1625-second segment. The historical Wyoming benchmark below includes
+client work and uses different input.
 
 The forced portable build disabled the application's wide kernels only.
 Dependencies retained their own CPU detection. All three builds passed the
