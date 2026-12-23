@@ -29,30 +29,21 @@ pub(crate) fn exp_small(x: f32) -> f32 {
                 + r * (1. / 6. + r * (1. / 24. + r * (1. / 120. + r * (1. / 720. + r / 5040.))))));
     p * f32::from_bits((n + 12583039.).to_bits() << 23)
 }
-#[inline(always)]
-fn apply(x: &mut [f32], gelu: bool) {
-    for v in x {
-        let a = *v;
-        let z = if gelu {
-            1.5957692 * a * (1. + 0.044715 * a * a)
-        } else {
-            a
-        };
-        *v = a / (1. + exp_small(-z));
+crate::simd::kernel! {
+    fn apply(x: &mut [f32], gelu: bool) {
+        for v in x {
+            let a = *v;
+            let z = if gelu {
+                1.5957692 * a * (1. + 0.044715 * a * a)
+            } else {
+                a
+            };
+            *v = a / (1. + exp_small(-z));
+        }
     }
 }
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx2,fma")]
-unsafe fn wide(x: &mut [f32], gelu: bool) {
-    apply(x, gelu)
-}
+
 fn activate(mut x: Vec<f32>, gelu: bool) -> Vec<f32> {
-    #[cfg(target_arch = "x86_64")]
-    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
-        // SAFETY: both CPU features were checked.
-        unsafe { wide(&mut x, gelu) };
-        return x;
-    }
     apply(&mut x, gelu);
     x
 }
@@ -63,6 +54,54 @@ fn activation_accuracy() {
         assert!((exp_small(x) / x.exp() - 1.).abs() < 4e-7, "{x}");
     }
 }
+// Independent accumulators let the compiler vectorize both reductions.
+// Preserve the two-pass variance calculation for nearly constant rows.
+#[inline(always)]
+fn sum_lanes(row: &[f32], map: impl Fn(f32) -> f32) -> f32 {
+    let (blocks, tail) = row.as_chunks::<8>();
+    let mut sums = [0.; 8];
+    for block in blocks {
+        for i in 0..8 {
+            sums[i] += map(block[i]);
+        }
+    }
+    sums.iter().sum::<f32>() + tail.iter().copied().map(map).sum::<f32>()
+}
+
+crate::simd::kernel! {
+    fn normalize_rows(y: &mut [f32], w: &[f32], b: &[f32]) {
+        let d = w.len();
+        assert_eq!(b.len(), d);
+        for row in y.chunks_exact_mut(d) {
+            let mean = sum_lanes(row, |v| v) / d as f32;
+            let var = sum_lanes(row, |v| (v - mean) * (v - mean)) / d as f32;
+            let inv = (var + 1e-5).sqrt().recip();
+            for i in 0..d {
+                row[i] = (row[i] - mean) * inv * w[i] + b[i]
+            }
+        }
+    }
+}
+
+crate::simd::kernel! {
+    fn depthwise(x: &[f32], weights: &[f32], y: &mut [f32], n: usize, k: usize) {
+        let m = y.len() / n;
+        for t in 0..m {
+            for s in 0..k {
+                let pos = (t + s).wrapping_sub(k / 2);
+                if pos < m {
+                    let row = &mut y[t * n..(t + 1) * n];
+                    let input = &x[pos * n..(pos + 1) * n];
+                    let weights = &weights[s * n..(s + 1) * n];
+                    for i in 0..n {
+                        row[i] += input[i] * weights[i]
+                    }
+                }
+            }
+        }
+    }
+}
+
 impl Model {
     pub fn new(meta: &Value) -> Self {
         let mut data = &include_bytes!("../assets/model.bin")[..];
@@ -133,16 +172,8 @@ impl Model {
     fn norm(&self, x: &[f32], key: &str) -> Vec<f32> {
         let w = self.w(&format!("{key}.weight"));
         let b = self.w(&format!("{key}.bias"));
-        let d = w.len();
         let mut y = x.to_vec();
-        for row in y.chunks_exact_mut(d) {
-            let mean = row.iter().sum::<f32>() / d as f32;
-            let var = row.iter().map(|a| (a - mean) * (a - mean)).sum::<f32>() / d as f32;
-            let inv = (var + 1e-5).sqrt().recip();
-            for i in 0..d {
-                row[i] = (row[i] - mean) * inv * w[i] + b[i]
-            }
-        }
+        normalize_rows(&mut y, w, b);
         self.check(key, y)
     }
     fn linear(&self, x: &[f32], key: &str) -> Vec<f32> {
@@ -159,19 +190,7 @@ impl Model {
         let m = x.len() / channels;
         let mut y = vec![0.; m * n];
         if dw {
-            for t in 0..m {
-                for s in 0..k {
-                    let pos = (t + s).wrapping_sub(k / 2);
-                    if pos < m {
-                        let row = &mut y[t * n..(t + 1) * n];
-                        let input = &x[pos * n..(pos + 1) * n];
-                        let weights = &w.v[s * n..(s + 1) * n];
-                        for i in 0..n {
-                            row[i] += input[i] * weights[i]
-                        }
-                    }
-                }
-            }
+            depthwise(x, &w.v, &mut y, n, k);
         } else {
             // Compute convolution as a matrix product with window columns in time order.
             let mut buf;
@@ -367,4 +386,29 @@ fn embedded_voice() {
         .weights
         .values()
         .all(|w| w.v.iter().all(|a| a.is_finite())));
+}
+
+#[test]
+fn normalization_matches_scalar_rows() {
+    for d in [1, 7, 8, 15, 112, 160] {
+        let w: Vec<_> = (0..d).map(|i| (i + 1) as f32 / d as f32).collect();
+        let b = vec![-0.2; d];
+        let mut y = vec![0.25; d];
+        y.extend((0..d).map(|i| (i as f32).sin()));
+        y.extend((0..d).map(|i| 0.5 + (i % 3) as f32 * 0.0001));
+        let input = y.clone();
+        normalize_rows(&mut y, &w, &b);
+        for (src, dst) in input.chunks_exact(d).zip(y.chunks_exact(d)) {
+            let mean = src.iter().map(|&x| x as f64).sum::<f64>() / d as f64;
+            let var = src.iter().map(|&x| (x as f64 - mean).powi(2)).sum::<f64>() / d as f64;
+            for i in 0..d {
+                let reference =
+                    (src[i] as f64 - mean) / (var + 1e-5).sqrt() * w[i] as f64 + b[i] as f64;
+                assert!(
+                    (dst[i] as f64 - reference).abs() < 5e-5,
+                    "width {d}, index {i}"
+                );
+            }
+        }
+    }
 }

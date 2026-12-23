@@ -229,23 +229,26 @@ fn harmonic_sin(x: f32) -> f32 {
 }
 
 // Keep the phase lookup out of the arithmetic loop to allow SIMD.
-fn excite(channels: [&mut [f32; 300]; 6], phase: &[f32; 300], k: f32) {
-    let [input, cos1, sin1, cos2, sin2, harmonics] = channels;
-    for (j, &a) in phase.iter().enumerate() {
-        let den = phase_sin(a);
-        harmonics[j] = harmonic_sin(k * a) * harmonic_sin((k + 1.) * a)
-            / if den == 0. { 1. } else { den }
-            * 0.1;
-        // Double the reduced angle instead of reducing the phase again.
-        let cos_a = phase_sin(std::f32::consts::FRAC_PI_2 - a.abs());
-        let s = 2. * den * cos_a;
-        let c = 1. - 2. * den * den;
-        let noise = input[j];
-        cos1[j] = noise * c;
-        sin1[j] = noise * s;
-        cos2[j] = noise * (c * c - s * s);
-        sin2[j] = noise * (2. * s * c);
+crate::simd::kernel! {
+    fn excite(channels: [&mut [f32; 300]; 6], phase: &[f32; 300], k: f32) {
+        let [input, cos1, sin1, cos2, sin2, harmonics] = channels;
+        for (j, &a) in phase.iter().enumerate() {
+            let den = phase_sin(a);
+            harmonics[j] = harmonic_sin(k * a) * harmonic_sin((k + 1.) * a)
+                / if den == 0. { 1. } else { den }
+                * 0.1;
+            // Double the reduced angle instead of reducing the phase again.
+            let cos_a = phase_sin(std::f32::consts::FRAC_PI_2 - a.abs());
+            let s = 2. * den * cos_a;
+            let c = 1. - 2. * den * den;
+            let noise = input[j];
+            cos1[j] = noise * c;
+            sin1[j] = noise * s;
+            cos2[j] = noise * (c * c - s * s);
+            sin2[j] = noise * (2. * s * c);
+        }
     }
+
 }
 
 pub struct Synth {

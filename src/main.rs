@@ -1,6 +1,7 @@
 mod audio;
 mod model;
 mod server;
+mod simd;
 mod text;
 use anyhow::{ensure, Result};
 use clap::Parser;

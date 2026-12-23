@@ -1,5 +1,54 @@
 # Performance and audio comparison
 
+## LayerNorm and AVX2 in 1.0.1
+
+LayerNorm now uses eight partial sums for both the mean and squared deviations.
+On x86-64 the binary checks for AVX2 and FMA before using wider kernels for
+LayerNorm, depthwise convolution, activation and harmonic excitation.
+Older CPUs keep a portable path. The activation kernel already had this
+dispatch in the baseline (`bd30a68`).
+
+### Native x86-64 synthesis
+
+On an AMD Ryzen 7 PRO 5850U running Linux we pinned one thread to logical
+CPU 1 at nice level 10. We used the layer test's fixed input and seed 19
+with the noise cache active. After five warm-ups each run timed 100
+iterations from acoustic inference through spectral synthesis, excluding
+text processing, PCM normalization and transport. Each cell is the median
+of five runs, cycling through the three builds in table order.
+
+| Build | Median | P95 |
+| --- | ---: | ---: |
+| Baseline | 12.169 ms | 12.479 ms |
+| New code with custom AVX2 kernels disabled | 12.172 ms | 12.382 ms |
+| New code with runtime dispatch | 11.585 ms | 11.835 ms |
+
+The forced portable build disabled the application's wide kernels only.
+Dependencies retained their own CPU detection. All three builds passed the
+layer and spectrum reference tests. The lowest finite layer SNR in the new
+build was 122.16 dB. The regular unit tests also passed under QEMU with a
+Nehalem CPU model, which lacks AVX2.
+
+### Apple M3 Pro and compiler options
+
+The two-thread Wyoming benchmark used five alternating runs of 100 warm
+requests per build. Times cover the complete response, excluding connection
+setup and client checks. These are separate measurements from the Linux
+single-segment test.
+
+| Build | Median | P95 | Binary bytes |
+| --- | ---: | ---: | ---: |
+| Baseline | 12.02 ms | 12.76 ms | 5,745,920 |
+| Eight-lane LayerNorm | 11.60 ms | 12.23 ms | 5,745,936 |
+| Same with fat LTO | 11.63 ms | 12.14 ms | 5,330,416 |
+| Same with one codegen unit | 11.66 ms | 12.40 ms | 5,381,072 |
+
+Both compiler settings reduced binary size without improving median latency,
+so the release profile stays unchanged. The new summation order affects
+rounding. Across the 12 test sentences and two extra announcements the
+optimized and baseline WAV files had equal lengths, a maximum difference
+of four 16-bit PCM steps and minimum SNR of 80.41 dB.
+
 ## Spectral synthesis in 1.0.1
 
 After enabling the noise cache we measured three changes to the spectral
