@@ -10,8 +10,9 @@ use text::Frontend;
 
 #[derive(Parser)]
 #[command(
+    name = "vivian",
     version,
-    about = "Vivian – German text-to-speech for WAV files or Wyoming"
+    about = "Vivian TTS – German text-to-speech for WAV files or Wyoming"
 )]
 struct Args {
     /// Run the Wyoming server until Ctrl+C

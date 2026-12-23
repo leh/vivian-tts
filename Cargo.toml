@@ -1,5 +1,6 @@
 [package]
-name = "vivian"
+name = "vivian-tts"
+repository = "https://github.com/leh/vivian-tts"
 version = "1.0.0"
 edition = "2021"
 description = "Offline German text-to-speech for Home Assistant with WAV output and a Wyoming server"
@@ -8,6 +9,10 @@ readme = "README.md"
 keywords = ["tts", "wyoming", "home-assistant", "german", "speech"]
 categories = ["command-line-utilities", "multimedia::audio"]
 publish = false
+
+[[bin]]
+name = "vivian"
+path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"

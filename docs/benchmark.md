@@ -1,5 +1,25 @@
 # Performance and audio comparison
 
+## Vivian TTS 1.0.0 on Apple M3 Pro
+
+On December 23, 2026 we ran the release build on macOS 27.3 with the bundled Alltag model. After one warm-up, the [client](../tools/bench.py) opened 100 consecutive loopback connections, varied the time and battery level in two German sentences and checked each complete response for loudness. Both runs generated 460.34 seconds of identical PCM audio. Each row represents one run without CPU pinning.
+
+| Synthesis threads | First response including startup | Median | P95 | × real time |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 42.2 ms | 22.3 ms | 24.9 ms | 209.8 |
+| 2 | 27.7 ms | 14.4 ms | 15.4 ms | 326.5 |
+
+To repeat on macOS after [setting up the reference environment](../CONTRIBUTING.md), run the following from the repository root. The Linux-only warm CPU counter is unavailable on macOS.
+
+```sh
+cargo build --release --locked
+. tools/env.sh
+"$PYTHON" tools/bench.py target/release/vivian 1
+"$PYTHON" tools/bench.py target/release/vivian 2
+```
+
+## Historical Linux comparison
+
 These timings describe the original build before the removal of the second voice. On December 22, 2026 we compared the pre-release Rust build with [Vivian-HA 1.2](../referenz/) on an Intel Core i5-8250U running Linux. Each run used low scheduling priority. The server and client shared either one or two logical CPUs. CPUs 0 and 1 were on separate physical cores.
 
 | Server | Cores | Ready | First response | Median | P95 | × real time | CPU time | Peak RAM |

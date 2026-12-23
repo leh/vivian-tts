@@ -1,14 +1,22 @@
-# Vivian
+# Vivian TTS
+
+[![CI](https://github.com/leh/vivian-tts/actions/workflows/ci.yml/badge.svg)](https://github.com/leh/vivian-tts/actions/workflows/ci.yml) [![Code license](https://img.shields.io/badge/code-GPL--3.0--or--later-blue)](LICENSE) [![Model license](https://img.shields.io/badge/model-Apache--2.0-blue)](LICENSE-Paradee)
 
 **Offline German text-to-speech for Home Assistant.** Vivian turns a message into a WAV file or serves speech over the Wyoming protocol. The Rust executable includes the voice model and runs on a CPU. It uses a local copy of eSpeak NG for pronunciation. Your text and audio stay on your machine or your home network.
 
-> Es ist 06:42 Uhr. Draußen sind es −3,5 °C.
+## Listen to Alltag
 
-[Listen to Vivian reading this example](examples/alltag.wav). The voice is **Alltag**. Its Wyoming ID is `de_DE-vivian-alltag` and its target loudness is −21 LUFS.
+| German announcement | Audio |
+| --- | --- |
+| Es ist 06:42 Uhr. Draußen sind es −3,5 °C. | [Time and temperature](examples/alltag.wav) |
+| Der Akku ist zu 78 % geladen. | [Battery level](examples/battery.wav) |
+| Das Fenster im Bad ist noch offen. | [Window reminder](examples/window.wav) |
+
+The voice is **Alltag**. Its Wyoming ID is `de_DE-vivian-alltag` and its target loudness is −21 LUFS.
 
 ## Make your first announcement
 
-On **Linux x86-64**, [install the prebuilt package](docs/installation.md) from a version tag's CI artifacts. Look for **Actions → Vivian → Artifacts** on GitHub or **release-linux → Job artifacts** on GitLab.
+On **Linux x86-64**, [install the prebuilt package](docs/installation.md) from [GitHub Releases](https://github.com/leh/vivian-tts/releases) when available, or use a version tag’s CI artifacts. Look for **Actions → Vivian → Artifacts** on GitHub or **release-linux → Job artifacts** on GitLab.
 
 To build from source, install a current stable [Rust toolchain](https://rustup.rs/) with Cargo and a C linker. On Debian or Ubuntu, run these commands from the project root.
 
@@ -37,7 +45,7 @@ The [installation guide](docs/installation.md) covers voice selection, a complet
 
 Vivian was trained on short German messages about the home. It expands numbers, times, temperatures and percentages before converting the text to phonemes. Names, loanwords and ambiguous numbers can sound unexpected. It accepts up to 1,200 characters of plain German text in at most 32 segments. SSML and streaming text input are unsupported.
 
-In a benchmark of the original two-style build on two cores of an Intel Core i5-8250U, 100 different two-sentence Wyoming requests took a median of **32.3 ms** each, including receipt of the full response and a loudness check. The server peaked at **25.6 MiB** of resident memory. See the [benchmark and audio comparison](docs/benchmark.md) for the Python baseline and test conditions.
+On an Apple M3 Pro with two synthesis threads, the median time to receive and check a complete two-sentence announcement was **14.4 ms** across 100 local Wyoming requests. See [benchmarks](docs/benchmark.md) for the workload, hardware and historical Linux results.
 
 ## Train a voice or contribute
 
