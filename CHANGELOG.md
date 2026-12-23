@@ -2,6 +2,8 @@
 
 ## 1.0.1 (unreleased)
 
+- Cache noise spectra in the Wyoming server to reduce warm response time. The cache uses up to about 4.7 MB of spectrum data.
+- Report first audio and complete response latency for different sentence counts in the benchmark.
 - Read German thousands separators, dates without a year and times with seconds.
 - Keep ordinal expressions such as “im 1. Stock” together and expand € and CO₂ before phonetic transcription.
 

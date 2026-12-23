@@ -308,6 +308,9 @@ impl Model {
         let h = self.norm(&h, "kopf.norm1");
         (self.linear(&h, "kopf.out"), self.linear(&h, "kopf.out_b"))
     }
+    pub fn enable_noise_cache(&mut self) {
+        self.synth.enable_noise_cache();
+    }
     pub fn render(&self, inp: &Features, seed: usize) -> Vec<f32> {
         use std::time::Instant;
         let t = Instant::now();

@@ -2,14 +2,18 @@
 use anyhow::{ensure, Result};
 use realfft::{num_complex::Complex32 as C, RealFftPlanner};
 use std::f32::consts::PI;
+use std::sync::OnceLock;
+
+const BANK_SAMPLES: usize = 96_000;
+type NoiseFrame = OnceLock<Box<[C]>>;
 
 fn noise(n: usize, seed: usize) -> Vec<f32> {
     let bank = include_bytes!("../assets/noise.bin");
     let mut x = Vec::with_capacity(n);
     if seed <= 20 {
-        let start = (seed - 19) * 384000;
+        let start = (seed - 19) * BANK_SAMPLES * 4;
         x.extend(
-            bank[start..start + 4 * n.min(96000)]
+            bank[start..start + 4 * n.min(BANK_SAMPLES)]
                 .as_chunks::<4>()
                 .0
                 .iter()
@@ -35,6 +39,7 @@ struct Window {
     n: usize,
     hop: usize,
     win: Vec<f32>,
+    cache: [Vec<NoiseFrame>; 2],
     map: Vec<(usize, f32)>,
     fft: std::sync::Arc<dyn realfft::RealToComplex<f32>>,
     inv: std::sync::Arc<dyn realfft::ComplexToReal<f32>>,
@@ -58,11 +63,25 @@ impl Window {
             hop,
             win,
             map,
+            cache: Default::default(),
             fft: p.plan_fft_forward(n),
             inv: p.plan_fft_inverse(n),
         }
     }
-    fn overlap(&self, signals: &[Vec<f32>], out: &mut [f32], coef: &[f32], f0: &[f32]) {
+    fn enable_cache(&mut self) {
+        for bank in &mut self.cache {
+            bank.resize_with(BANK_SAMPLES / self.hop, OnceLock::new);
+        }
+    }
+
+    fn overlap(
+        &self,
+        signals: &[Vec<f32>],
+        out: &mut [f32],
+        coef: &[f32],
+        f0: &[f32],
+        seed: usize,
+    ) {
         let Self {
             n,
             hop,
@@ -70,6 +89,7 @@ impl Window {
             map,
             fft,
             inv,
+            cache,
         } = self;
         let (n, hop) = (*n, *hop);
         let mut frame = vec![0.; n];
@@ -77,6 +97,11 @@ impl Window {
         let mut spec = vec![vec![C::default(); n / 2 + 1]; signals.len()];
         let len = out.len();
         let burst = n == 150;
+        let bank = if len <= BANK_SAMPLES && (19..=20).contains(&seed) {
+            &cache[seed - 19][..]
+        } else {
+            &[]
+        };
         let stride = if burst { 24 } else { 641 };
         assert_eq!(coef.len(), stride * (len / hop));
         let mut weights = vec![0.; len];
@@ -85,12 +110,23 @@ impl Window {
             let lo = center.saturating_sub(n / 2);
             let hi = len.min(center + n / 2);
             let voiced = !burst && f0[lo / 300..hi.div_ceil(300)].iter().any(|&v| v > 10.);
+            let interior = center >= n / 2 && center + n / 2 <= len;
+            // Burst input is reversed. Its offset in the fixed bank counts
+            // from the end of this segment. Reflected edges depend on length.
+            let index = if burst { len / hop - r } else { r };
+            let mut slot = if interior { bank.get(index) } else { None };
             for (x, z) in signals
                 .iter()
                 .zip(&mut spec)
                 .take(if voiced { 6 } else { 1 })
             {
-                if center >= n / 2 && center + n / 2 <= len {
+                // Only the first channel is independent of the pitch contour.
+                let entry = slot.take();
+                if let Some(saved) = entry.and_then(OnceLock::get) {
+                    z.copy_from_slice(saved);
+                    continue;
+                }
+                if interior {
                     for ((a, b), w) in frame.iter_mut().zip(&x[lo..hi]).zip(win) {
                         *a = b * w;
                     }
@@ -102,6 +138,9 @@ impl Window {
                 }
                 fft.process_with_scratch(&mut frame, z, &mut scratch)
                     .unwrap();
+                if let Some(entry) = entry {
+                    entry.get_or_init(|| z.clone().into_boxed_slice());
+                }
             }
             let start = r.min(len / hop - 1) * stride;
             let row = &coef[start..start + stride];
@@ -159,6 +198,10 @@ impl Synth {
             burst: Window::new(150, 75, 24),
         }
     }
+    pub fn enable_noise_cache(&mut self) {
+        self.main.enable_cache();
+        self.burst.enable_cache();
+    }
     pub fn render(&self, f: &[f32], o: &[f32], b: &[f32], seed: usize) -> Vec<f32> {
         let n = f.len() * 300;
         let mut x = vec![noise(n, seed)];
@@ -195,11 +238,11 @@ impl Synth {
             }
         }
         let mut y = vec![0.; n];
-        self.main.overlap(&x, &mut y, o, f);
+        self.main.overlap(&x, &mut y, o, f, seed);
         x.truncate(1);
         x[0].reverse();
         let mut burst = vec![0.; n];
-        self.burst.overlap(&x, &mut burst, b, f);
+        self.burst.overlap(&x, &mut burst, b, f, seed);
         for (a, z) in y.iter_mut().zip(burst) {
             *a += z;
         }
@@ -300,4 +343,37 @@ fn output_limits() {
     let samples = pcm(x).unwrap();
     assert_eq!(samples.len(), 24000 + 1800 + 3900);
     assert_eq!(samples[12000 + 1800], (0.89_f32 * 32767.).round() as i16);
+}
+
+#[test]
+fn cached_spectra_match_uncached_audio() {
+    let plain = Synth::new();
+    let mut cached = Synth::new();
+    cached.enable_noise_cache();
+    for (frames, seed) in [
+        (12, 19),
+        (9, 19),
+        (12, 20),
+        (320, 20),
+        (321, 19),
+        (8, 21),
+        (12, 19),
+    ] {
+        let f: Vec<_> = (0..frames)
+            .map(|i| if i % 5 == 0 { 180. } else { 0. })
+            .collect();
+        let o = vec![0.1; frames * 2 * 641];
+        let b = vec![0.2; frames * 4 * 24];
+        let expected = plain.render(&f, &o, &b, seed);
+        let got = cached.render(&f, &o, &b, seed);
+        assert_eq!(got.len(), expected.len());
+        assert!(
+            got.iter()
+                .zip(&expected)
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "{frames} frames, seed {seed}"
+        );
+    }
+    assert!(cached.main.cache[0][2].get().is_some());
+    assert!(cached.burst.cache[1][1].get().is_some());
 }

@@ -122,6 +122,7 @@ fn handle(socket: TcpStream, tx: mpsc::SyncSender<Job>) -> Result<()> {
     }
 }
 pub fn serve(mut engine: Engine, host: &str, port: u16) -> Result<()> {
+    engine.model.enable_noise_cache();
     let listener = TcpListener::bind((host, port))?;
     println!("Vivian bereit auf {}", listener.local_addr()?);
     let (tx, rx) = mpsc::sync_channel::<Job>(8);

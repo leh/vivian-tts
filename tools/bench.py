@@ -1,7 +1,9 @@
 """Pass the Rust binary path or python for the Vivian-HA 1.2 reference."""
 
+import argparse
 import asyncio
 import hashlib
+import math
 import os
 import re
 import resource
@@ -10,10 +12,41 @@ import sys
 import time
 from pathlib import Path
 
-from prueflauf import AsyncClient, SynthesizeVoice, exercise, server, speak
+from prueflauf import AudioChunk, AsyncClient, SynthesizeVoice, exercise, server, speak
 
 
-async def run(binary, cores, check=False):
+class TimedClient:
+    """Observe the first audio chunk without changing reference validation."""
+
+    def __init__(self, client):
+        self.client = client
+        self.first = None
+
+    async def write_event(self, event):
+        self.start = time.perf_counter()
+        await self.client.write_event(event)
+
+    async def read_event(self):
+        event = await self.client.read_event()
+        if self.first is None and event and AudioChunk.is_type(event.type):
+            self.first = time.perf_counter() - self.start
+        return event
+
+
+def request_text(i, workload):
+    clock = f"Es ist {i % 24:02d}:{(i * 7) % 60:02d} Uhr."
+    battery = f"Der Akku ist zu {i % 101} % geladen."
+    if workload == "long":
+        return f"Der Akku ist zu {i % 101} % geladen und das Fenster im Badezimmer steht seit gestern Abend noch offen."
+    return " ".join(clock if j % 2 == 0 else battery for j in range(int(workload)))
+
+
+def summary(samples):
+    p95 = sorted(samples)[math.ceil(len(samples) * 0.95) - 1]
+    return f"Median {statistics.median(samples) * 1000:.2f} P95 {p95 * 1000:.2f} ms"
+
+
+async def run(binary, cores, check=False, workload="2", runs=100):
     ref = binary == "python"
     cmd = [sys.executable, "-B", server.__file__] if ref else [binary, "--server"]
     now = time.perf_counter
@@ -30,7 +63,7 @@ async def run(binary, cores, check=False):
         if check:
             await exercise(uri, None)
             return
-        times = []
+        times, first, complete = [], [], []
         digest = hashlib.sha256()
         duration = 0
 
@@ -41,12 +74,14 @@ async def run(binary, cores, check=False):
                 map(int, Path(f"/proc/{proc.pid}/stat").read_text().split()[13:15])
             ) / os.sysconf("SC_CLK_TCK")
 
-        for i in range(101):
-            text = f"Es ist {i % 24:02d}:{(i * 7) % 60:02d} Uhr. Der Akku ist zu {i} % geladen."
+        for i in range(runs + 1):
+            text = request_text(i, workload)
             voice = SynthesizeVoice(name=server.ALLTAG)
             t = now()
             async with AsyncClient.from_uri(uri, read_timeout=10) as client:
-                data, _, level = await speak(client, text, voice)
+                timed = TimedClient(client)
+                data, elapsed, level = await speak(timed, text, voice)
+            assert timed.first is not None
             assert -24 < level < -20.95, level
             digest.update(data)
             if not i:
@@ -54,16 +89,19 @@ async def run(binary, cores, check=False):
                 initial = cpu()
             else:
                 times.append(now() - t)
+                first.append(timed.first)
+                complete.append(elapsed)
                 duration += len(data) / 48000
         used = cpu() - initial
         print(
             binary,
             cores,
-            f"ready {ready * 1000:.1f} ms cold {cold * 1000:.1f} ms "
-            f"Median {statistics.median(times) * 1000:.1f} P95 {sorted(times)[94] * 1000:.1f} ms "
+            f"workload {workload} runs {runs} ready {ready * 1000:.1f} ms cold {cold * 1000:.1f} ms "
+            f"{summary(times)} "
             f"{duration:.2f} s audio {duration / sum(times):.1f}x CPU warm {used:.2f} s",
             flush=True,
         )
+        print("First chunk", summary(first), "complete", summary(complete))
         if Path("/proc/self/status").exists():
             print(
                 [
@@ -82,4 +120,13 @@ async def run(binary, cores, check=False):
 
 
 if __name__ == "__main__":
-    asyncio.run(run(*sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    parser.add_argument("cores", choices=["1", "2"])
+    parser.add_argument("check", nargs="?", choices=["check"])
+    parser.add_argument("--workload", choices=["1", "2", "3", "8", "32", "long"], default="2")
+    parser.add_argument("--runs", type=int, default=100)
+    args = parser.parse_args()
+    if args.runs < 1:
+        parser.error("--runs must be positive")
+    asyncio.run(run(**vars(args)))

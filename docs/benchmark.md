@@ -1,5 +1,51 @@
 # Performance and audio comparison
 
+## Noise spectrum cache in 1.0.1
+
+The Wyoming server now reuses the noise FFT for the first two segments when
+each fits in the four-second noise bank. It stores frames on first use and
+recomputes reflected boundaries. The reversed burst signal uses the distance
+from the segment end as its cache key. Single WAV generation skips the cache.
+
+On an Apple M3 Pro we alternated five release runs of commit `31f2652` and
+the cached build, using the same updated client and two synthesis threads.
+Each run used a new server, one warm-up and 100 two-sentence requests.
+Each cell is the median of five run statistics. The host was unpinned.
+One baseline run reached 27.53 ms P95 for the complete response.
+
+| Metric | Baseline | Cache |
+| --- | ---: | ---: |
+| First response including startup and client checks | 30.6 ms | 33.5 ms |
+| First chunk, warm median | 13.22 ms | 12.46 ms |
+| Complete response, warm median | 13.58 ms | 12.80 ms |
+| Complete response, warm P95 | 14.65 ms | 13.74 ms |
+| Including connection and client checks, warm median | 15.33 ms | 14.56 ms |
+| Child peak RSS on macOS | 27.73 MiB | 30.95 MiB |
+
+First chunk and complete response measure from sending the synthesis request
+to receipt of the first audio block and the audio-stop event respectively.
+The original end-to-end timer also includes connection setup, loudness checks
+and hashing. Peak RSS can include launcher overhead.
+
+In a separate single-threaded profile, spectral synthesis over 200 warm
+segments took 773 ms before and 665 ms after caching. This is one run per
+build. All 11 paired PCM hashes matched, including five short comparisons
+with one, three, eight and 32 segments and a single long sentence.
+
+Run the following with each binary after loading the reference environment.
+The default workload uses two sentences and 100 measured requests. Set
+`VIVIAN_PROFILE=1` for the extra per-segment timings on stderr.
+
+```sh
+. tools/env.sh
+bin=target/release/vivian
+"$PYTHON" tools/bench.py "$bin" 2
+for workload in 1 3 8 32 long; do
+    "$PYTHON" tools/bench.py "$bin" 2 --workload "$workload" --runs 5
+done
+VIVIAN_PROFILE=1 "$PYTHON" tools/bench.py "$bin" 1
+```
+
 ## Vivian TTS 1.0.0 on Apple M3 Pro
 
 On December 23, 2026 we ran the release build on macOS 27.3 with the bundled Alltag model. After one warm-up, the [client](../tools/bench.py) opened 100 consecutive loopback connections, varied the time and battery level in two German sentences and checked each complete response for loudness. Both runs generated 460.34 seconds of identical PCM audio. Each row represents one run without CPU pinning.
