@@ -38,6 +38,16 @@ fn number(n: usize, m: &Value) -> String {
     }
     result
 }
+fn ordinal_stem(n: usize, m: &Value) -> String {
+    match n {
+        1 => "erst".into(),
+        3 => "dritt".into(),
+        7 => "siebt".into(),
+        8 => "acht".into(),
+        _ => number(n, m) + if n < 20 { "t" } else { "st" },
+    }
+}
+
 pub fn normalize(text: &str, m: &Value) -> Result<String> {
     ensure!(
         !text.contains('\0') && text.chars().count() <= 1200 && !text.trim().is_empty(),
@@ -49,10 +59,14 @@ pub fn normalize(text: &str, m: &Value) -> Result<String> {
             s = re!($p).replace_all(&s, $r).into_owned()
         };
     }
-    sub!(r"(?i)\bCO[2₂]\b", "CO zwei");
+    sub!(r"(?i)\b(?:CO2\b|CO₂)", "CO zwei");
+    sub!(r"([0-9])\s*€", "$1 Euro");
+    // A three-digit group after a dot is a German thousands group.
+    sub!(r"\b[1-9][0-9]{0,2}(?:\.[0-9]{3})+\b", |c: &Captures| c[0]
+        .replace('.', ""));
     sub!(
         &format!(
-            r"(?i)\b((?:am|den|zum|vom|bis zum|ab dem)\s+)?(0?[1-9]|[12][0-9]|3[01])\.(?:(0?[1-9]|1[0-2])\.([0-9]{{4}})|\s*({})(?:\.([0-9]{{4}}))?)\b",
+            r"(?i)\b((?:am|den|zum|vom|bis zum|ab dem)\s+)?(0?[1-9]|[12][0-9]|3[01])\.(?:(0?[1-9]|1[0-2])\.(?:([0-9]{{4}})\b|\B)|\s*({})(?:\.([0-9]{{4}}))?\b)",
             m["months"]
                 .as_array()
                 .unwrap()
@@ -63,13 +77,6 @@ pub fn normalize(text: &str, m: &Value) -> Result<String> {
         ),
         |c: &Captures| {
             let day = c[2].parse().unwrap();
-            let stem = match day {
-                1 => "ers".into(),
-                3 => "drit".into(),
-                7 => "sieb".into(),
-                8 => "ach".into(),
-                _ => number(day, m),
-            };
             let month = if let Some(v) = c.get(3) {
                 m["months"][v.as_str().parse::<usize>().unwrap() - 1]
                     .as_str()
@@ -82,21 +89,38 @@ pub fn normalize(text: &str, m: &Value) -> Result<String> {
                 .or(c.get(6))
                 .map_or(String::new(), |x| format!(" {}", x.as_str()));
             format!(
-                "{}{}{}{} {month}{year}",
+                "{}{}{} {month}{year}",
                 c.get(1).map_or("", |x| x.as_str()),
-                stem,
-                if day < 20 { "t" } else { "st" },
+                ordinal_stem(day, m),
                 if c.get(1).is_some() { "en" } else { "e" }
             )
         }
     );
     sub!(
-        r"(?i)(^|[^0-9])([01]?[0-9]|2[0-3]):([0-5][0-9])(?:\s*Uhr)?",
+        r"(?i)\b(im|am|zum|vom|beim|den|dem)\s+([1-9][0-9]?)\.\s+(?-i:([A-ZÄÖÜ]))",
+        |c: &Captures| format!(
+            "{} {}en {}",
+            &c[1],
+            ordinal_stem(c[2].parse().unwrap(), m),
+            &c[3]
+        )
+    );
+    sub!(
+        r"(?i)(^|[^0-9])([01]?[0-9]|2[0-3]):([0-5][0-9])(?::([0-5][0-9]))?(?:\s*Uhr)?\b",
         |c: &Captures| {
             let h = c[2].parse().unwrap();
             let min = c[3].parse().unwrap();
             let mut v =
                 c[1].to_owned() + &if h == 1 { "ein".into() } else { number(h, m) } + " Uhr";
+            if let Some(seconds) = c.get(4) {
+                let sec: usize = seconds.as_str().parse().unwrap();
+                if sec > 0 {
+                    if min > 0 {
+                        v += &format!(" {} Minuten und", min);
+                    }
+                    return v + &format!(" {} Sekunden", sec);
+                }
+            }
             if min > 0 {
                 v += " ";
                 v += &number(min, m)
@@ -387,6 +411,26 @@ impl Frontend {
 fn numbers() {
     let m = crate::meta();
     for (a, b) in [
+        ("1.500 W", "eintausendfünfhundert Watt"),
+        (
+            "1.234,56 €",
+            "eintausendzweihundertvierunddreißig Komma fünf sechs Euro",
+        ),
+        ("0.125", "null Komma eins zwei fünf"),
+        ("Fenster im 1. Stock offen", "Fenster im ersten Stock offen"),
+        (
+            "07:15:30 Uhr",
+            "sieben Uhr fünfzehn Minuten und dreißig Sekunden",
+        ),
+        ("07:01:01", "sieben Uhr eine Minute und eine Sekunde"),
+        ("07:00:00", "sieben Uhr"),
+        (
+            "Am 22.12. kommt die Müllabfuhr",
+            "Am zweiundzwanzigsten Dezember kommt die Müllabfuhr",
+        ),
+        ("am 3. März", "am dritten März"),
+        ("1 €", "ein Euro"),
+        ("CO₂-Wert und CO2", "CO zwei-Wert und CO zwei"),
         ("06:42 Uhr", "sechs Uhr zweiundvierzig"),
         ("01:00", "ein Uhr"),
         ("−3,5 °C", "minus drei Komma fünf Grad"),

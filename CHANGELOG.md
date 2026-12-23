@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 (unreleased)
+
+- Read German thousands separators, dates without a year and times with seconds.
+- Keep ordinal expressions such as “im 1. Stock” together and expand € and CO₂ before phonetic transcription.
+
 ## 1.0.0
 
 First public release of Vivian TTS.

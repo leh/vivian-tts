@@ -57,3 +57,17 @@ VIVIAN_PROFILE=1 ./target/release/vivian -o profile.wav 'Der Akku ist zu 45 % ge
 All 1,232 original training and development texts and 17 pronunciation checks produced the same input features as the reference. In a local macOS check of the fine-tuned Alltag build, all 12 test texts produced audio of the same length as the Python reference. Loudness rounded to −21 LUFS. The minimum signal-to-noise ratio was 79.31 dB and the median was 83.61 dB.
 
 Here the ratio compares the energy of the reference with the energy of the difference between the two signals. Rust shares NumPy's noise samples for the first four seconds of each of the first two segments. Beyond that point, or starting with the third segment, the generators differ. On an extra three-segment example, the ratio dropped to 25.32 dB. The tests compare length and loudness for that case. Listen separately for mispronounced words, unnatural sentence endings and audible artifacts.
+
+## Optimization priorities for 1.0.1
+
+The performance review by Claude Opus 5.6 suggested these experiments, in order.
+Treat the expected effects as hypotheses until measured.
+
+1. Separate connection and client checks from request latency. Report time to first audio chunk and complete response, then compare one, two, three, eight and 32 segments plus a long single segment. Use `VIVIAN_PROFILE=1` to distinguish acoustic model, audio head and spectral synthesis time.
+2. Reuse noise spectra for seeds 19 and 20 in the server. Cache only the fixed four-second bank, recompute reflected boundaries and account for reversed burst noise. Expect up to about 4.7 MB of complex data. Compare cold latency, peak memory and spectrum time. Require identical PCM.
+3. Profile gain exponentials, complex magnitudes and trigonometry before vectorizing the spectral kernel. Check spectrum SNR above 60 dB and compare reference audio and listening samples, especially near harmonic singularities.
+4. Benchmark parallel reductions in LayerNorm and runtime AVX2/FMA dispatch on x86. Test LTO and a single codegen unit independently. Retain the portable fallback and check layer SNR above 65 dB and executable size.
+5. For uneven workloads of three or more segments, compare fixed pairs with a shared work queue. Preserve output order, segment seeds and the two-thread default. Compare P95, CPU time and PCM hashes.
+
+Keep streaming separate until we know whether the consumer plays partial responses.
+The current loudness and peak limits depend on the complete waveform.

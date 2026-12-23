@@ -32,7 +32,7 @@ The output is 24 kHz, 16-bit mono PCM. Each output path must be a new `.wav` fil
 
 The command-line options retain their German names. `-o` or `--ausgabe` selects the output file and `--kerne 2` processes two segments in parallel.
 
-Short sentences work best. Spell out ambiguous abbreviations and large numbers when necessary. Vivian handles up to six digits before the decimal separator and four after it. Use German date and time formats such as `22.12.2026` and `07:15 Uhr`.
+Short sentences work best. Spell out ambiguous abbreviations and large numbers when necessary. Vivian handles up to six digits before the decimal separator and four after it. Use German date and time formats such as `22.12.2026` and `07:15 Uhr`. From 1.0.1, Vivian also accepts `22.12.` and `07:15:30 Uhr`. A dot followed by three digits in `1.500 W` marks thousands. Use a comma for decimals, for example `1,500 W`.
 
 ## Start the Wyoming server
 
