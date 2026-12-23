@@ -2,6 +2,7 @@
 
 ## 1.0.1 (unreleased)
 
+- Speed up spectral synthesis with batched gains and vectorized harmonic excitation. Small rounding differences can change individual PCM samples.
 - Cache noise spectra in the Wyoming server to reduce warm response time. The cache uses up to about 4.7 MB of spectrum data.
 - Report first audio and complete response latency for different sentence counts in the benchmark.
 - Read German thousands separators, dates without a year and times with seconds.

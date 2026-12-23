@@ -105,6 +105,7 @@ impl Window {
         let stride = if burst { 24 } else { 641 };
         assert_eq!(coef.len(), stride * (len / hop));
         let mut weights = vec![0.; len];
+        let mut gains = vec![0.; map.len() * 2];
         for r in 0..=len / hop {
             let center = r * hop;
             let lo = center.saturating_sub(n / 2);
@@ -153,12 +154,27 @@ impl Window {
             };
             let turn = C::from_polar(1., step);
             let mut rot = C::new(1., 0.);
+            // Interpolate first so the exponential loop can run on contiguous lanes.
+            let (noise_gain, harmonic_gain) = gains.split_at_mut(map.len());
+            let interpolate = |dst: &mut [f32], offset: usize| {
+                for (gain, &(j, t)) in dst.iter_mut().zip(map) {
+                    let a = offset + j;
+                    *gain = row[a] * (1. - t) + row[a + 1] * t;
+                }
+                for v in dst {
+                    *v = crate::model::exp_small(v.min(6.));
+                }
+            };
+            interpolate(noise_gain, if burst { 0 } else { 3 * 80 });
+            if voiced {
+                interpolate(harmonic_gain, 0);
+            }
             for (i, (&(j, t), y)) in map.iter().zip(base.iter_mut()).enumerate() {
                 let g = |k: usize| {
                     let a = j + 80 * k;
                     row[a] * (1. - t) + row[a + 1] * t
                 };
-                let gain = g(if burst { 0 } else { 3 }).min(6.).exp();
+                let gain = noise_gain[i];
                 if voiced {
                     for (k, signal) in extra.iter().take(4).enumerate() {
                         *y += signal[i] * g(4 + k)
@@ -166,7 +182,10 @@ impl Window {
                     let u = C::new(g(1), g(2));
 
                     *y = *y * gain
-                        + extra[4][i] * g(0).min(6.).exp() * (u / u.norm().max(1e-4)) * rot;
+                        + extra[4][i]
+                            * harmonic_gain[i]
+                            * (u / u.norm_sqr().sqrt().max(1e-4))
+                            * rot;
                     rot *= turn;
                 } else {
                     *y *= gain;
@@ -187,6 +206,48 @@ impl Window {
         }
     }
 }
+// Taylor series for |x| <= pi/2. Keep the leading x exact near zero
+// because this sine also divides the harmonic excitation.
+#[inline(always)]
+fn phase_sin(x: f32) -> f32 {
+    let z = x * x;
+    x * (1.
+        + z * (-1. / 6.
+            + z * (1. / 120.
+                + z * (-1. / 5040.
+                    + z * (1. / 362880. + z * (-1. / 39916800. + z / 6227020800.))))))
+}
+
+// The harmonic multiplier is at most 65. Split pi to keep the residual
+// accurate when subtracting up to 33 half-turns.
+#[inline(always)]
+fn harmonic_sin(x: f32) -> f32 {
+    let turns = (x * std::f32::consts::FRAC_1_PI).round_ties_even();
+    let reduced = (x - turns * 3.140625) - turns * 0.0009676536;
+    let sign = (turns as i32 as u32) << 31;
+    f32::from_bits(phase_sin(reduced).to_bits() ^ sign)
+}
+
+// Keep the phase lookup out of the arithmetic loop to allow SIMD.
+fn excite(channels: [&mut [f32; 300]; 6], phase: &[f32; 300], k: f32) {
+    let [input, cos1, sin1, cos2, sin2, harmonics] = channels;
+    for (j, &a) in phase.iter().enumerate() {
+        let den = phase_sin(a);
+        harmonics[j] = harmonic_sin(k * a) * harmonic_sin((k + 1.) * a)
+            / if den == 0. { 1. } else { den }
+            * 0.1;
+        // Double the reduced angle instead of reducing the phase again.
+        let cos_a = phase_sin(std::f32::consts::FRAC_PI_2 - a.abs());
+        let s = 2. * den * cos_a;
+        let c = 1. - 2. * den * den;
+        let noise = input[j];
+        cos1[j] = noise * c;
+        sin1[j] = noise * s;
+        cos2[j] = noise * (c * c - s * s);
+        sin2[j] = noise * (2. * s * c);
+    }
+}
+
 pub struct Synth {
     main: Window,
     burst: Window,
@@ -204,8 +265,8 @@ impl Synth {
     }
     pub fn render(&self, f: &[f32], o: &[f32], b: &[f32], seed: usize) -> Vec<f32> {
         let n = f.len() * 300;
-        let mut x = vec![noise(n, seed)];
-        x.extend((0..5).map(|_| vec![0.; n]));
+        let mut x: [Vec<f32>; 6] =
+            std::array::from_fn(|i| if i == 0 { noise(n, seed) } else { vec![0.; n] });
         let mut cycles = 0f64;
         let starts: Vec<_> = f
             .iter()
@@ -219,30 +280,28 @@ impl Synth {
                 continue;
             }
             let k = ((11000. / v).ceil() - 1.).min(64.);
-            for j in r * 300..r * 300 + 300 {
+            let mut phase = [0.; 300];
+            for (offset, angle) in phase.iter_mut().enumerate() {
+                let j = r * 300 + offset;
                 let p = (j as f32 + 0.5) / 300. - 0.5;
                 let i = p as usize;
                 let cyc = starts[i]
                     + (p - i as f32).max(0.) * (f.get(i + 1).copied().unwrap_or_default() / 80.);
-                let a = PI * (cyc - cyc.round_ties_even());
-                let den = a.sin();
-                if den != 0. {
-                    x[5][j] = (k * a).sin() * ((k + 1.) * a).sin() / den * 0.1;
-                }
-                let (s, c) = (2. * PI * cyc).sin_cos();
-                let noise = x[0][j];
-                x[1][j] = noise * c;
-                x[2][j] = noise * s;
-                x[3][j] = noise * (c * c - s * s);
-                x[4][j] = noise * (2. * s * c);
+                *angle = PI * (cyc - cyc.round_ties_even());
             }
+            excite(
+                x.each_mut()
+                    .map(|channel| channel[r * 300..].first_chunk_mut().unwrap()),
+                &phase,
+                k,
+            );
         }
         let mut y = vec![0.; n];
         self.main.overlap(&x, &mut y, o, f, seed);
-        x.truncate(1);
-        x[0].reverse();
+        let mut noise = x.into_iter().next().unwrap();
+        noise.reverse();
         let mut burst = vec![0.; n];
-        self.burst.overlap(&x, &mut burst, b, f, seed);
+        self.burst.overlap(&[noise], &mut burst, b, f, seed);
         for (a, z) in y.iter_mut().zip(burst) {
             *a += z;
         }
@@ -376,4 +435,36 @@ fn cached_spectra_match_uncached_audio() {
     }
     assert!(cached.main.cache[0][2].get().is_some());
     assert!(cached.burst.cache[1][1].get().is_some());
+}
+
+#[test]
+fn excitation_accuracy() {
+    // Include integer cycles and their immediate neighbourhood, plus both
+    // endpoints of the reduced phase and the highest supported harmonic.
+    let mut phase = std::array::from_fn(|i| PI * (i as f32 / 299. - 0.5));
+    phase[149..152].copy_from_slice(&[-1e-8, 0., 1e-8]);
+    for k in 1..=64 {
+        let k = k as f32;
+        let mut channels = [[1.; 300]; 6];
+        excite(channels.each_mut(), &phase, k);
+        for (i, &a) in phase.iter().enumerate() {
+            let (s, c) = (2. * a).sin_cos();
+            let harmonic = if a == 0. {
+                0.
+            } else {
+                (k * a).sin() * ((k + 1.) * a).sin() / a.sin() * 0.1
+            };
+            for (channel, expected) in
+                channels[1..]
+                    .iter()
+                    .zip([c, s, c * c - s * s, 2. * s * c, harmonic])
+            {
+                assert!(
+                    (channel[i] - expected).abs() < 3e-6,
+                    "phase {a}, k {k}, got {} expected {expected}",
+                    channel[i]
+                );
+            }
+        }
+    }
 }

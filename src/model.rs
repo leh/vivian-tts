@@ -19,7 +19,7 @@ pub struct Model {
 // ±ln(2)/2 and use a seventh-order Taylor polynomial and an exact power of two.
 // This avoids a separate libm call for each channel.
 #[inline(always)]
-fn exp_small(x: f32) -> f32 {
+pub(crate) fn exp_small(x: f32) -> f32 {
     let x = x.clamp(-80., 80.);
     let n = (x * std::f32::consts::LOG2_E + 12582912.) - 12582912.;
     let r = (x - n * 0.6933594) + n * 0.00021219444;

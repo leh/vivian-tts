@@ -1,5 +1,41 @@
 # Performance and audio comparison
 
+## Spectral synthesis in 1.0.1
+
+After enabling the noise cache we measured three changes to the spectral
+kernel. The new code computes complex magnitudes directly, interpolates
+gains before applying the exponential in a contiguous loop and evaluates
+all 300 excitation samples in a frame with reduced-angle sine polynomials.
+The polynomial uses the same phase for sine and cosine. It handles zero
+phase explicitly to avoid dividing by zero.
+
+On an Apple M3 Pro we alternated five release runs of commit `bad0fed`
+and the optimized build with two synthesis threads. Each run included
+one warm-up and 100 requests using the default two-sentence workload.
+The table reports the median of each statistic across the five runs.
+Use the paired baseline here when comparing results, as system load
+varied between experiments.
+
+| Warm response | With cache | With cache and optimized spectrum |
+| --- | ---: | ---: |
+| First chunk, median | 12.14 ms | 11.59 ms |
+| Complete response, median | 12.50 ms | 11.93 ms |
+| Complete response, P95 | 13.19 ms | 12.64 ms |
+| Including connection and client checks, median | 14.25 ms | 13.61 ms |
+
+For a separate single-threaded profile we summed spectrum time over 100
+warm segments per run (`--runs 50`), then took the median of five runs.
+The baseline took 321.13 ms. Changing the magnitude calculation alone
+had little effect (320.93 ms). Adding batched gains brought this to
+311.19 ms, then the trigonometric changes to 305.47 ms. Processing
+contiguous frames in the final build took 279.57 ms in a separate series.
+
+The PCM changed slightly. Across 12 test sentences, a three-sentence
+announcement and a long sentence, the two Rust builds produced the same
+sample counts. The largest difference was one 16-bit PCM step, with a
+minimum signal-to-noise ratio of 104.09 dB. These measurements cover
+Apple silicon. Check other CPU targets independently.
+
 ## Noise spectrum cache in 1.0.1
 
 The Wyoming server now reuses the noise FFT for the first two segments when
