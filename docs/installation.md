@@ -37,7 +37,7 @@ The smoke test checks Alltag synthesis, segment order and overwrite protection. 
 
 The output is 24 kHz, 16-bit mono PCM. Each output path must be a new `.wav` file. Use `--` before input that starts with a minus sign.
 
-The command-line options retain their German names. `-o` or `--ausgabe` selects the output file and `--kerne 2` allows two synthesis threads. For a single segment of at least one second they share the audio head and spectral synthesis. For multiple segments they process pairs concurrently.
+The command-line options retain their German names. `-o` or `--ausgabe` selects the output file and `--kerne 2` allows two synthesis threads. For announcements with several segments, the threads start with the longest estimated segments and preserve playback order. When only one segment remains, they can share acoustic decoding from 1.6 seconds of predicted speech and audio generation from one second. The default is one thread.
 
 Short sentences work best. Spell out ambiguous abbreviations and large numbers when necessary. Vivian handles up to six digits before the decimal separator and four after it. Use German date and time formats such as `22.12.2026` and `07:15 Uhr`. From 1.0.1, Vivian also accepts `22.12.` and `07:15:30 Uhr`. A dot followed by three digits in `1.500 W` marks thousands. Use a comma for decimals, for example `1,500 W`.
 

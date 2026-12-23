@@ -257,7 +257,7 @@ impl Model {
         }
         x
     }
-    fn acoustic(&self, inp: &Features) -> (Vec<f32>, Vec<f32>) {
+    fn expand(&self, inp: &Features) -> Vec<f32> {
         let style = self.w("text.style.weight");
         let other: Vec<_> = inp
             .iter()
@@ -295,7 +295,11 @@ impl Model {
                 ]);
             }
         }
-        let y = self.layers(self.linear(&frames, "text.frame"), "text.spectral");
+        frames
+    }
+
+    fn decode(&self, frames: &[f32]) -> (Vec<f32>, Vec<f32>) {
+        let y = self.layers(self.linear(frames, "text.frame"), "text.spectral");
         let out = self.linear(&self.norm(&y, "text.out.0"), "text.out.1");
         let mut f = Vec::new();
         let mut z = Vec::new();
@@ -311,6 +315,23 @@ impl Model {
         }
         (self.linear(&z, "adapter.net.4"), self.check("f0", f))
     }
+    fn split_decode(&self, frames: &[f32]) -> (Vec<f32>, Vec<f32>) {
+        // Four width-5 convolutions at dilations 1, 2, 4 and 1, followed by
+        // two width-3 adapter convolutions. Keep the true segment boundaries.
+        const CONTEXT: usize = 2 * (1 + 2 + 4 + 1) + 2;
+        let mid = frames.len() / 116 / 2;
+        std::thread::scope(|scope| {
+            let task = scope.spawn(|| self.decode(&frames[(mid - CONTEXT) * 116..]));
+            let (mut z, mut f) = self.decode(&frames[..(mid + CONTEXT) * 116]);
+            let (z2, f2) = task.join().unwrap();
+            z.truncate(mid * 128);
+            f.truncate(mid);
+            z.extend_from_slice(&z2[CONTEXT * 128..]);
+            f.extend_from_slice(&f2[CONTEXT..]);
+            (z, f)
+        })
+    }
+
     // SourceFilterHead2, Paradee by Sahil Mahendrakar, Apache-2.0.
     fn head(&self, z: &[f32], trim_left: usize, trim_right: usize) -> (Vec<f32>, Vec<f32>) {
         // Each width-7 convolution consumes three context frames per cut
@@ -354,17 +375,25 @@ impl Model {
     pub fn enable_noise_cache(&mut self) {
         self.synth.enable_noise_cache();
     }
-    pub fn render(&self, inp: &Features, seed: usize, dual: bool) -> Vec<f32> {
+    pub fn render(&self, inp: &Features, seed: usize, can_split: impl Fn() -> bool) -> Vec<f32> {
         use std::time::Instant;
         let t = Instant::now();
-        let (z, f) = self.acoustic(inp);
+        let frames = self.expand(inp);
+        let (z, f) = if frames.len() >= 128 * 116 && can_split() {
+            self.split_decode(&frames)
+        } else {
+            self.decode(&frames)
+        };
+        drop(frames);
         let a = Instant::now();
-        let parallel = dual && f.len() >= 80;
+        // A second worker may have finished its segment during acoustic inference.
+        let parallel = f.len() >= 80 && can_split();
         let (o, b) = if parallel {
             self.split_head(&z)
         } else {
             self.head(&z, 0, 0)
         };
+        drop(z);
         let h = Instant::now();
         let y = self.synth.render(&f, &o, &b, seed, parallel);
         if self.profile {
@@ -390,7 +419,7 @@ fn layers() {
         .iter()
         .map(|r| std::array::from_fn(|i| r[i] as usize))
         .collect();
-    let y = model.render(&inp, 19, false);
+    let y = model.render(&inp, 19, || false);
     crate::audio::compare("audio", &y, 40.);
 }
 
@@ -452,5 +481,18 @@ fn split_head_matches_whole_segment() {
         let full = model.head(&z, 0, 0);
         let split = model.split_head(&z);
         assert!(full == split, "head changed at {frames} frames");
+    }
+}
+
+#[test]
+fn split_decoder_matches_whole_segment() {
+    let model = Model::new(&crate::meta());
+    for frames in [128, 129, 173, 321] {
+        let input: Vec<_> = (0..frames * 116)
+            .map(|i| (i as f32 * 0.013).sin())
+            .collect();
+        let full = model.decode(&input);
+        let split = model.split_decode(&input);
+        assert!(full == split, "decoder changed at {frames} frames");
     }
 }

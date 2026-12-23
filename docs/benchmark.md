@@ -1,6 +1,6 @@
 # Performance and audio comparison
 
-## Raspberry Pi build and single-segment parallelism
+## Raspberry Pi build and two-thread synthesis
 
 For 64-bit Raspberry Pi OS use the aarch64 archive. Run `python3 bench-device.py`
 in the extracted package to compare one and two threads on the device.
@@ -12,20 +12,47 @@ It measures from sending each request through receipt of audio-stop.
 
 These numbers describe a Linux container running on Apple silicon. Raspberry
 Pi 4 and 5 latency remains unmeasured. The container had a two-CPU quota and
-512 MiB of memory. We alternated three runs of the baseline (`f491eb9`) and
-the new build for each workload. Both used `--kerne 2` and the same system
-eSpeak NG. Each run had one warm-up and 40 measured requests. Values are the
-medians of the three run statistics, excluding connection setup and client checks.
+512 MiB of memory. Each of five rounds compared three builds in alternating
+order using `--kerne 2` and the same eSpeak NG. Each run had one warm-up and
+30 measured requests. The table gives the median of each run statistic in
+milliseconds, excluding connection setup and client checks. The baseline is
+`f491eb9`. The middle build (`1e35077`) shares the audio head and spectral
+synthesis. The third adds a work queue and parallel acoustic decoding.
 
-| Workload | Previous median | New median | Previous P95 | New P95 |
+| Workload | Baseline median | Middle median | Queue median | Baseline P95 | Queue P95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Time announcement | 8.45 | 5.87 | 5.36 | 11.01 | 6.75 |
+| Time and battery level | 10.78 | 10.78 | 10.53 | 12.81 | 12.38 |
+| Three sentences | 19.35 | 17.04 | 15.04 | 24.25 | 18.74 |
+| Eight sentences | 44.03 | 43.86 | 39.26 | 52.01 | 48.36 |
+| Eight mixed lengths | 57.83 | 55.73 | 37.52 | 64.52 | 40.45 |
+| Long single sentence | 27.37 | 16.76 | 14.85 | 29.45 | 16.04 |
+
+For time announcements the server used 0.26 CPU seconds per 30 requests,
+up from 0.24. For mixed lengths it used 2.08 seconds, down from 2.18.
+Peak RSS for eight alternating time and battery sentences rose from 32.1 to
+36.3 MiB. To reproduce the mixed workload with a Linux build run
+`python3 tools/bench.py ./vivian 2 --workload mixed --runs 30` with the
+reference Wyoming client on the Python path.
+
+After Astra's review we also reserved space for the 5,700 padding samples
+when joining segments. This avoids growing the buffer again for loudness
+normalization. A second check for an idle thread just before spectral
+synthesis gave inconsistent results and was dropped.
+
+Three more alternating rounds compared the packaged build with the same
+baseline using 30 measured requests per run. Peak RSS for eight alternating
+sentences was 31.7 MiB for the package and 29.6 MiB for the baseline.
+
+| Workload | Baseline median | Package median | Baseline P95 | Package P95 |
 | --- | ---: | ---: | ---: | ---: |
-| Time announcement | 7.95 ms | 5.71 ms | 10.23 ms | 7.15 ms |
-| Time and battery level | 10.97 ms | 10.84 ms | 12.80 ms | 12.69 ms |
-| Long single sentence | 27.21 ms | 17.54 ms | 30.47 ms | 18.31 ms |
+| Time announcement | 8.29 | 5.42 | 10.72 | 6.80 |
+| Time and battery level | 10.81 | 10.64 | 12.59 | 12.69 |
+| Three sentences | 19.52 | 15.27 | 24.44 | 18.96 |
+| Eight sentences | 44.37 | 39.94 | 52.70 | 48.91 |
+| Eight mixed lengths | 57.96 | 37.50 | 63.22 | 41.19 |
+| Long single sentence | 27.49 | 14.87 | 29.86 | 15.96 |
 
-For time announcements the server used 0.33 CPU seconds per 40 requests,
-up from 0.31. For long sentences peak RSS rose from 25.3 to 30.4 MiB as
-the server started caching the first four seconds of noise in longer segments.
 Output was byte-identical across builds for every workload. A separate
 comparison of the baseline with one thread against the new two-thread server
 found identical PCM for all 1,249 inputs (1,244 training, development and test
@@ -35,11 +62,15 @@ The packaged binary also rendered a complete sentence using QEMU's Cortex-A72
 and Cortex-A76 CPU models. Both WAV files matched native ARM64 output byte
 for byte. This checks instruction compatibility only.
 
-The default remains one thread. In two-thread mode a lone segment of at
-least 80 frames uses both threads. Each half reads 15 context frames across
-the split and discards three per convolution. Spectral workers share the
-excitation and write disjoint output samples in the original summation order.
-Paired segments already use both threads and do not spawn nested workers.
+The default remains one thread. With two threads, the workers take the
+remaining segment with the most phonemes first. The original index determines
+the noise seed and output order. Once the queue is empty and one worker has
+finished, the other can share the remaining computation. The duration model
+always sees the whole segment. From 128 frames, each acoustic decoder reads
+18 extra frames across the split for the spectral and adapter convolutions.
+From 80 frames, each audio head reads 15 extra frames and discards three per
+convolution. Spectral workers share the excitation and write disjoint output
+samples in the original summation order.
 
 ## LayerNorm and AVX2 in 1.0.1
 
@@ -248,7 +279,7 @@ Treat the expected effects as hypotheses until measured.
 2. Reuse noise spectra for seeds 19 and 20 in the server. Cache only the fixed four-second bank, recompute reflected boundaries and account for reversed burst noise. Expect up to about 4.7 MB of complex data. Compare cold latency, peak memory and spectrum time. Require identical PCM.
 3. Profile gain exponentials, complex magnitudes and trigonometry before vectorizing the spectral kernel. Check spectrum SNR above 60 dB and compare reference audio and listening samples, especially near harmonic singularities.
 4. Benchmark parallel reductions in LayerNorm and runtime AVX2/FMA dispatch on x86. Test LTO and a single codegen unit independently. Retain the portable fallback and check layer SNR above 65 dB and executable size.
-5. For uneven workloads of three or more segments, compare fixed pairs with a shared work queue. Preserve output order, segment seeds and the single-thread default. Compare P95, CPU time and PCM hashes.
+5. For uneven workloads of three or more segments, compare fixed pairs with a shared work queue. Preserve output order, segment seeds and the single-thread default. Compare P95, CPU time and PCM hashes. The ARM64 results above cover this experiment.
 
 Keep streaming separate until we know whether the consumer plays partial responses.
 The current loudness and peak limits depend on the complete waveform.

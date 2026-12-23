@@ -7,6 +7,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use model::Model;
 use std::io::{BufRead, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
 use text::Frontend;
 
 #[derive(Parser)]
@@ -49,23 +50,56 @@ struct Engine {
 impl Engine {
     fn say(&mut self, text: &str) -> Result<Vec<i16>> {
         let parts = self.front.prepare(text)?;
-        let mut y = Vec::new();
-        for (i, pair) in parts.chunks(2).enumerate() {
-            if i != 0 {
-                y.resize(y.len() + 2640, 0.)
-            }
-            let model = &self.model;
-            let render =
-                |j: usize| model.render(&pair[j], 19 + 2 * i + j, self.dual && pair.len() == 1);
-            std::thread::scope(|s| {
-                let second = (self.dual && pair.len() == 2).then(|| s.spawn(|| render(1)));
-                y.extend(render(0));
-                if pair.len() == 2 {
-                    y.resize(y.len() + 2640, 0.);
-                    y.extend(second.map_or_else(|| render(1), |t| t.join().unwrap()));
-                }
-            });
+        let model = &self.model;
+        if parts.len() == 1 {
+            return audio::pcm(model.render(&parts[0], 19, || self.dual));
         }
+
+        const PAUSE: usize = 2640;
+        let y = if self.dual {
+            // Phoneme count estimates work. Keep the original index for both
+            // the noise seed and output order, regardless of which worker wins.
+            let mut chunks = vec![Vec::new(); parts.len()];
+            let mut jobs: Vec<_> = chunks.iter_mut().enumerate().collect();
+            jobs.sort_unstable_by_key(|(i, _)| parts[*i].len());
+            let jobs = std::sync::Mutex::new(jobs);
+            let spare = AtomicBool::new(false);
+            let work = || {
+                loop {
+                    let job = jobs.lock().unwrap().pop();
+                    let Some((i, dst)) = job else { break };
+                    *dst = model.render(&parts[i], 19 + i, || spare.load(Ordering::Relaxed));
+                }
+                // The queue only shrinks. The remaining segment may now use both cores.
+                spare.store(true, Ordering::Relaxed);
+            };
+            std::thread::scope(|s| {
+                s.spawn(work);
+                work();
+            });
+            let mut chunks = chunks.into_iter();
+            let mut samples = chunks.next().unwrap();
+            samples.reserve_exact(
+                audio::PCM_PADDING
+                    + chunks
+                        .as_slice()
+                        .iter()
+                        .map(|chunk| chunk.len() + PAUSE)
+                        .sum::<usize>(),
+            );
+            for chunk in chunks {
+                samples.resize(samples.len() + PAUSE, 0.);
+                samples.extend(chunk);
+            }
+            samples
+        } else {
+            let mut samples = model.render(&parts[0], 19, || false);
+            for (i, part) in parts.iter().enumerate().skip(1) {
+                samples.resize(samples.len() + PAUSE, 0.);
+                samples.extend(model.render(part, 19 + i, || false));
+            }
+            samples
+        };
         audio::pcm(y)
     }
 }

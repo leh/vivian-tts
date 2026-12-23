@@ -8,7 +8,7 @@ single='Das Fenster im Wohnzimmer ist seit zehn Minuten geöffnet.'
 ./vivian --kerne 2 -o "$dir/b.wav" "$single"
 cmp "$dir/a.wav" "$dir/b.wav"
 rm "$dir/a.wav" "$dir/b.wav"
-text='Es ist 06:42 Uhr. Die Waschmaschine ist durch. Draußen sind es −3,5 °C.'
+text='Es ist 06:42 Uhr. Die Waschmaschine ist durch. Draußen sind es −3,5 °C. Achtung. Das Fenster im Obergeschoss ist noch offen. Danke.'
 ./vivian -o "$dir/a.wav" "$text"
 if ./vivian --help | grep -q -- --hauch; then exit 1; fi
 ./vivian --kerne 2 -o "$dir/b.wav" "$text"

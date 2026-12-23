@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-from prueflauf import AudioChunk, AsyncClient, SynthesizeVoice, exercise, server, speak
+from prueflauf import AsyncClient, AudioChunk, SynthesizeVoice, exercise, server, speak
 
 
 class TimedClient:
@@ -36,6 +36,19 @@ class TimedClient:
 def request_text(i, workload):
     clock = f"Es ist {i % 24:02d}:{(i * 7) % 60:02d} Uhr."
     battery = f"Der Akku ist zu {i % 101} % geladen."
+    if workload == "mixed":
+        return " ".join(
+            [
+                "Achtung.",
+                f"Der Akku ist zu {i % 101} % geladen und das Fenster im Wohnzimmer ist noch offen.",
+                "Danke.",
+                "Bitte schalte das Licht im Obergeschoss und im Wohnzimmer aus.",
+                "Alles klar.",
+                clock,
+                "Guten Morgen.",
+                battery,
+            ]
+        )
     if workload == "long":
         return f"Der Akku ist zu {i % 101} % geladen und das Fenster im Badezimmer steht seit gestern Abend noch offen."
     return " ".join(clock if j % 2 == 0 else battery for j in range(int(workload)))
@@ -124,7 +137,9 @@ if __name__ == "__main__":
     parser.add_argument("binary")
     parser.add_argument("cores", choices=["1", "2"])
     parser.add_argument("check", nargs="?", choices=["check"])
-    parser.add_argument("--workload", choices=["1", "2", "3", "8", "32", "long"], default="2")
+    parser.add_argument(
+        "--workload", choices=["1", "2", "3", "8", "32", "long", "mixed"], default="2"
+    )
     parser.add_argument("--runs", type=int, default=100)
     args = parser.parse_args()
     if args.runs < 1:

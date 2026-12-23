@@ -376,9 +376,11 @@ impl Synth {
     }
 }
 
+pub const PCM_PADDING: usize = 5700;
+
 // K-weighting with two biquads, followed by absolute and relative gating.
 pub fn pcm(mut x: Vec<f32>) -> Result<Vec<i16>> {
-    x.resize(x.len() + 5700, 0.);
+    x.resize(x.len() + PCM_PADDING, 0.);
     x.rotate_right(1800);
     let mut peak = 0f32;
     let (mut a, mut b, mut c, mut d) = (0., 0., 0., 0.);
