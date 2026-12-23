@@ -16,7 +16,6 @@ from torch.nn.utils.rnn import pad_sequence
 from .head import FHOP as HOP
 from .head import SR
 
-STYLES = {"alltag": 0, "hauch": 1}
 CROP = 32
 
 
@@ -103,7 +102,7 @@ def prepare(x, features, align_mel, acoustic_mel):
 
 
 def load_corpus(root, encoder):
-    """Only train and dev are read. Keep paired styles together across splits."""
+    """Only train and dev are read. Only the Alltag voice is accepted."""
     root = root.resolve()
     align_mel = torchaudio.transforms.MelSpectrogram(
         sample_rate=SR, n_fft=1024, hop_length=256, n_mels=100, power=1
@@ -123,9 +122,9 @@ def load_corpus(root, encoder):
                 item = json.loads(line)
                 if item.get("split", split) != split:
                     raise ValueError("Wrong split label")
-                style = item["style"]
-                if style not in STYLES:
-                    raise ValueError("Style must be alltag or hauch")
+                style = item.get("style", "alltag")
+                if style != "alltag":
+                    raise ValueError("Style must be alltag")
                 text = unicodedata.normalize("NFC", item["text"]).strip()
                 features = torch.from_numpy(encoder.encode(text))
                 key = " ".join(re.findall(r"\w+", text.casefold()))
@@ -137,7 +136,7 @@ def load_corpus(root, encoder):
                     raise ValueError("Duplicate recording")
                 audio_hashes.add(digest)
                 row = prepare(x, features, align_mel, acoustic_mel)
-                rows.append(dict(row, style=style, mode=STYLES[style], wav=item["wav"]))
+                rows.append(dict(row, style=style, wav=item["wav"]))
             except (
                 ValueError,
                 KeyError,
@@ -147,8 +146,8 @@ def load_corpus(root, encoder):
                 AttributeError,
             ) as err:
                 raise ValueError(f"{manifest}:{number} – {err}") from err
-        if {r["style"] for r in rows} != set(STYLES):
-            raise ValueError(f"{manifest} needs examples of both alltag and hauch")
+        if not rows:
+            raise ValueError(f"{manifest} needs at least one recording")
         splits.append(rows)
         print(f"{split} – {len(rows)} recordings", flush=True)
     return splits

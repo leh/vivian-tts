@@ -210,6 +210,47 @@ fn stress(t: &str) -> usize {
         0
     }
 }
+
+// eSpeak NG 1.51 on Debian 12 prints "??" for German UR (e.g. "durch").
+// The native phoneme names retain UR. Repair only confirmed gaps in that word.
+fn recover_ur(ipa: &str, native: &str) -> Result<String> {
+    let mut codes = native.split_whitespace();
+    let mut out = String::new();
+    for word in ipa.split_whitespace() {
+        let code = codes.next().context("Abweichende Lautschrift")?;
+        if word.contains("??") {
+            let count = code
+                .split('_')
+                .filter(|s| s.trim_start_matches(['\'', ',']) == "UR")
+                .count();
+            ensure!(
+                count == word.matches("??").count() && !word.contains("ʊɐ"),
+                "Unbekannter Laut ??"
+            );
+            out.push_str(&word.replace("??", "ʊɐ"));
+        } else {
+            out.push_str(word);
+        }
+        out.push(' ');
+    }
+    ensure!(codes.next().is_none(), "Abweichende Lautschrift");
+    Ok(out)
+}
+
+#[test]
+fn legacy_german_ur() {
+    // IPA and native formats may have different counts of separators.
+    let ipa = "_ɪ_s_t d_ˈ??_ç f_l_ˈɛ_n_s_b_??_k k_ˌ??_ts";
+    let native = "_|_I_s_t d_'UR_C f_l_'E_n_s_b_UR_k k_,UR_ts";
+    assert_eq!(
+        recover_ur(ipa, native).unwrap().trim(),
+        "_ɪ_s_t d_ˈʊɐ_ç f_l_ˈɛ_n_s_b_ʊɐ_k k_ˌʊɐ_ts"
+    );
+    assert!(recover_ur("d_??_ç", "d_'U_C").is_err());
+    assert!(recover_ur("d_??_ç", "d_'UR_C k_UR_ts").is_err());
+    assert!(recover_ur("d_??_ç k_??_ts", "d_'UR_C").is_err());
+}
+
 impl Frontend {
     pub fn new(meta: Value) -> Result<Self> {
         let name = std::env::var("VIVIAN_ESPEAK").unwrap_or_else(|_| "libespeak-ng.so.1".into());
@@ -243,6 +284,26 @@ impl Frontend {
             })
         }
     }
+    fn transcribe(&self, data: &CStr, mode: i32) -> Result<String> {
+        let mut ptr = data.as_ptr();
+        let mut ipa = String::new();
+        // SAFETY: the NUL-terminated input stays valid. Copy the static buffer immediately.
+        // Only the synthesis thread calls eSpeak in server mode.
+        unsafe {
+            while !ptr.is_null() && *ptr != 0 {
+                let old = ptr;
+                let p = (self.phones)(&mut ptr, 1, mode | (95 << 8));
+                ensure!(
+                    !p.is_null() && (ptr.is_null() || ptr > old),
+                    "Lautschrift fehlgeschlagen"
+                );
+                ipa.push_str(CStr::from_ptr(p).to_str()?);
+                ipa.push(' ');
+            }
+        }
+        Ok(ipa)
+    }
+
     fn encode(&mut self, s: &str) -> Result<Features> {
         let mut tokens = Vec::new();
         let text = s.replace('!', ".");
@@ -256,21 +317,9 @@ impl Frontend {
                 continue;
             }
             let data = CString::new(phrase)?;
-            let mut ptr = data.as_ptr();
-            let mut ipa = String::new();
-            // SAFETY: the NUL-terminated input stays valid. Copy the static buffer immediately.
-            // Only the synthesis thread calls eSpeak in server mode.
-            unsafe {
-                while !ptr.is_null() && *ptr != 0 {
-                    let old = ptr;
-                    let p = (self.phones)(&mut ptr, 1, 2 | (95 << 8));
-                    ensure!(
-                        !p.is_null() && (ptr.is_null() || ptr > old),
-                        "Lautschrift fehlgeschlagen"
-                    );
-                    ipa.push_str(CStr::from_ptr(p).to_str()?);
-                    ipa.push(' ');
-                }
+            let mut ipa = self.transcribe(&data, 2)?;
+            if ipa.contains("??") {
+                ipa = recover_ur(&ipa, &self.transcribe(&data, 0)?)?;
             }
             for word in re!(r"\([a-z-]+\)").replace_all(&ipa, "").split_whitespace() {
                 let raw: Vec<_> = word.split('_').filter(|w| !w.is_empty()).collect();

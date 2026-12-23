@@ -96,28 +96,27 @@ async def exercise(uri, output):
         await client.write_event(Describe().event())
         programs = (await receive(client, Info)).tts
         names = [voice.name for voice in programs[0].voices if 'de_DE' in voice.languages]
-        verify(names == [server.ALLTAG, server.HAUCH], 'Stimmen fehlen')
-        voices = [SynthesizeVoice(name=name, language='de-DE') for name in names]
+        verify(names == [server.ALLTAG], 'Erwartet wird nur die Alltagsstimme')
+        voice = SynthesizeVoice(name=server.ALLTAG, language='de-DE')
         await client.write_event(Ping('Hallo').event())
         verify((await receive(client, Pong)).text == 'Hallo', 'Ping nicht beantwortet')
         for invalid in [Synthesize(' '), Synthesize('a'*1201), Synthesize('Test',text_format='ssml'),
+                        Synthesize('Test', SynthesizeVoice(name='de_DE-vivian-hauch')),
                         Synthesize('Test', SynthesizeVoice(name='andere'))]:
             await client.write_event(invalid.event())
             await receive(client, Error)
         default, first, _ = await speak(client, EXAMPLES[0], None)
         clips, times, levels = {}, [], []
         for i, text in enumerate(EXAMPLES):
-            for j, voice in enumerate(voices):
-                clip, elapsed, level = await speak(client, text, voice)
-                clips[i,j] = clip
-                times.append(elapsed)
-                levels.append(level)
-            verify(clips[i,0]!=clips[i,1], 'Beide Stimmen liefern dieselben Audiodaten')
-        verify(default==clips[0,0], 'Falsche Standardstimme')
-        pair = await asyncio.gather(*(parallel(v) for v in voices))
-        verify(pair==[clips[0,0],clips[0,1]], 'Fehler bei zwei gleichzeitigen Anfragen')
+            clip, elapsed, level = await speak(client, text, voice)
+            clips[i] = clip
+            times.append(elapsed)
+            levels.append(level)
+        verify(default==clips[0], 'Falsche Standardstimme')
+        pair = await asyncio.gather(parallel(None), parallel(voice))
+        verify(pair==[default,default], 'Fehler bei zwei gleichzeitigen Anfragen')
         seconds = sum(map(len,clips.values()))/(SR*2)
-        print('Beide Stimmen, Standardstimme, gleichzeitige Clients und Fehlerfälle erfolgreich geprüft.')
+        print('Alltagsstimme, Standardauswahl, gleichzeitige Clients und Fehlerfälle erfolgreich geprüft.')
         print(f'Erste Ansage inklusive Lautschrift-Initialisierung {first*1000:.0f} ms')
         print(f'{len(times)} warme Anfragen, {seconds:.2f} s WAV in {sum(times):.3f} s, '
               f'{seconds/sum(times):.1f} × Echtzeit, Median {statistics.median(times)*1000:.1f} ms, '
@@ -125,7 +124,7 @@ async def exercise(uri, output):
         if output:
             with output.open('xb') as f, wave.open(f, 'wb') as wav:
                 wav.setparams((1, 2, SR, 0, 'NONE', 'NONE'))
-                for key in [(1,0),(1,1),(2,0),(2,1),(4,0),(4,1)]:
+                for key in [1,2,4]:
                     wav.writeframes(clips[key]+bytes(SR//2))
 
 

@@ -27,11 +27,11 @@ def asfloat(b):
     return np.frombuffer(b, dtype="<i2").astype(float) / 32768
 
 
-def render(t, night):
+def render(t):
     with tempfile.TemporaryDirectory(dir=out) as folder:
         name = Path(folder) / "probe.wav"
         subprocess.run(
-            [binary, "--kerne", "2", *(["--hauch"] if night else []), "-o", name, t],
+            [binary, "--kerne", "2", "-o", name, t],
             check=True,
         )
         with wave.open(str(name)) as w:
@@ -57,25 +57,23 @@ for group in ("dev", "test", "probe"):
     clips = []
     scores = []
     levels = []
-    both = [[], []]
+    rendered = []
     for i, t in enumerate(texts):
-        for night in (0, 1):
-            ref = pcm(m.say(t, night))
-            data = render(t, night)
-            x, y = map(asfloat, (ref, data))
-            assert len(x) == len(y), (t, len(x), len(y))
-            level = loudness(y)
-            assert -24 < level < -20.95 and np.max(np.abs(y)) < 0.891
-            snr = 10 * np.log10(x @ x / max((x - y) @ (x - y), 1e-20))
-            levels.append(level)
-            scores.append(snr)
-            if group != "probe" or i < 6:
-                assert snr > 55, (t, night, snr)
-            print(group, i, night, len(x), round(level, 3), round(snr, 2), t)
-            both[night].append(data)
-            if i < 2:
-                clips.extend([ref, data])
-        assert both[0][-1] != both[1][-1]
+        ref = pcm(m.say(t))
+        data = render(t)
+        x, y = map(asfloat, (ref, data))
+        assert len(x) == len(y), (t, len(x), len(y))
+        level = loudness(y)
+        assert -24 < level < -20.95 and np.max(np.abs(y)) < 0.891
+        snr = 10 * np.log10(x @ x / max((x - y) @ (x - y), 1e-20))
+        levels.append(level)
+        scores.append(snr)
+        if group != "probe" or i < 6:
+            assert snr > 55, (t, snr)
+        print(group, i, len(x), round(level, 3), round(snr, 2), t)
+        rendered.append(data)
+        if i < 2:
+            clips.extend([ref, data])
     print(
         "TOTAL",
         group,
@@ -89,7 +87,6 @@ for group in ("dev", "test", "probe"):
     )
     if group == "probe":
         write("Vergleich.wav", clips)
-        for name, voice in zip(["Alltag", "Hauch"], both):
-            write(name + ".wav", voice)
+        write("Alltag.wav", rendered)
     else:
-        write(group + ".wav", [x for pair in zip(*both) for x in pair])
+        write(group + ".wav", rendered)

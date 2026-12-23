@@ -255,8 +255,8 @@ pub fn pcm(mut x: Vec<f32>) -> Result<Vec<i16>> {
         .collect())
 }
 #[cfg(test)]
-pub fn vector(mode: usize, key: &str) -> Vec<f32> {
-    std::fs::read(format!("target/vectors/{mode}-{key}"))
+pub fn vector(key: &str) -> Vec<f32> {
+    std::fs::read(format!("target/vectors/{key}"))
         .unwrap()
         .as_chunks::<4>()
         .0
@@ -265,8 +265,8 @@ pub fn vector(mode: usize, key: &str) -> Vec<f32> {
         .collect()
 }
 #[cfg(test)]
-pub fn compare(mode: usize, key: &str, x: &[f32], limit: f64) {
-    let y = vector(mode, key);
+pub fn compare(key: &str, x: &[f32], limit: f64) {
+    let y = vector(key);
     assert_eq!(x.len(), y.len());
     let power = |a: f32| (a as f64).powi(2);
     let snr = 10.
@@ -280,16 +280,14 @@ pub fn compare(mode: usize, key: &str, x: &[f32], limit: f64) {
 #[ignore = "tools/export.py"]
 fn spectrum() {
     let synth = Synth::new();
-    for m in 0..2 {
-        let f = vector(m, "f0");
-        let o = vector(m, "kopf.out");
-        let b = vector(m, "kopf.out_b");
-        let start = std::time::Instant::now();
-        let x = synth.render(&f, &o, &b, 19);
-        eprintln!("{} s in {:?}", x.len() as f32 / 24000., start.elapsed());
-        compare(m, "audio", &x, 60.);
-        pcm(x).unwrap();
-    }
+    let f = vector("f0");
+    let o = vector("kopf.out");
+    let b = vector("kopf.out_b");
+    let start = std::time::Instant::now();
+    let x = synth.render(&f, &o, &b, 19);
+    eprintln!("{} s in {:?}", x.len() as f32 / 24000., start.elapsed());
+    compare("audio", &x, 60.);
+    pcm(x).unwrap();
 }
 
 #[test]

@@ -21,8 +21,8 @@ def export(folder, model=None):
 
 
 def write_assets(folder, archive):
-    if str(archive["night"]) != "hauch":
-        raise ValueError("The model must support Hauch")
+    if archive["text.style.weight"].shape != (1, 112) or archive["adapter.net.0.weight"].shape != (144, 82, 3):
+        raise ValueError("Expected the single-voice Vivian model")
     meta = {
         "vocab": json.loads(str(archive["vocab"])),
         "approx": APPROX,
@@ -35,7 +35,7 @@ def write_assets(folder, archive):
     }
     with (folder / "model.bin").open("wb") as stream:
         for key in archive.files:
-            if key in ("night", "epoch", "vocab") or key.endswith(".scale"):
+            if key in ("epoch", "vocab") or key.endswith(".scale"):
                 continue
             x = archive[key]
             meta["layers"].append([key, x.shape])
@@ -59,13 +59,13 @@ def write_assets(folder, archive):
             excitation(96000, seed)[0].astype("<f4").tofile(stream)
 
 
-def vectors(mode):
+def vectors():
     model = Vivian(default_model())
     folder = Path("target/vectors")
     folder.mkdir(exist_ok=True, parents=True)
 
     def save(key, x):
-        x.astype("<f4").tofile(folder / f"{mode}-{key}")
+        x.astype("<f4").tofile(folder / key)
 
     inputs = model.encode(Path("referenz/dev.txt").read_text().splitlines()[2])
     save("input", inputs)
@@ -80,7 +80,7 @@ def vectors(mode):
 
     for method in ("linear", "conv", "norm"):
         setattr(model, method, recording(getattr(model, method)))
-    z, f0 = model.acoustic(inputs, mode)
+    z, f0 = model.acoustic(inputs)
     save("f0", f0)
     save("audio", model.audio(z, f0, *excitation(len(z) * 300, 19)))
 
@@ -105,5 +105,4 @@ if __name__ == "__main__":
             else:
                 assets.mkdir(exist_ok=True)
                 file.replace(dest)
-    for mode in (0, 1):
-        vectors(mode)
+    vectors()

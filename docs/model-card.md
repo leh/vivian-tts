@@ -1,12 +1,14 @@
 # Model card for Vivian German
 
-Vivian synthesizes short German home announcements in two styles, **Alltag** and **Hauch**. It runs locally on a CPU. The model uses a single speaker and has no controls for reference audio, emotional expression or multilingual speech.
+Vivian synthesizes short German home announcements using the **Alltag** voice. It runs locally on a CPU. The model uses a single speaker and has no controls for reference audio, emotional expression or multilingual speech.
 
 ## Origin and data
 
 The frozen audio head comes from Sahil Mahendrakar's [Paradee 8M v1.2](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.2/tree/ed2934d4df8a4fd891e29584c5e1104649409765). The German acoustic network and adapter learned from synthetic speech. [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) supplied the Vivian voice reference. [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base) generated the training examples. Vivian runs independently of both Qwen models.
 
-| Split | Texts | Use |
+These figures describe the joint training run that produced the original weights. This build retains only the Alltag voice. The trainer now accepts only Alltag recordings.
+
+| Split | Texts | Original use |
 | --- | ---: | --- |
 | [Training](../referenz/train.txt) | 1,220 | 1,220 Alltag and 623 Hauch recordings, about 93 minutes in total |
 | [Development](../referenz/dev.txt) | 12 | 12 Alltag and 11 Hauch recordings for model selection and validation |
@@ -23,12 +25,12 @@ The corpus focuses on household messages. It includes a small sample of appointm
 
 ## Weights and reproducibility
 
-The [quantized model](../referenz/Vivian-HA/vivian-int8.npz) comes from Vivian-HA 1.2. The Rust port uses its 1,750,133 parameters without retraining. The executable embeds the following [assets](../assets/) at compile time.
+The [quantized model](../referenz/Vivian-HA/vivian-int8.npz) comes from Vivian-HA 1.2. Removing the second embedding row and the unused adapter input left 1,749,589 parameters. The remaining weights are unchanged. The executable embeds the following [assets](../assets/) at compile time.
 
 | File | Contents |
 | --- | --- |
 | `meta.json` | Vocabulary, stress and pronunciation corrections, number words, tensor order and shapes |
-| `model.bin` | 1,815,992 bytes of INT8 weights, Float32 scales and vectors |
+| `model.bin` | 1,815,444 bytes of INT8 weights, Float32 scales and vectors |
 | `noise.bin` | Two four-second white noise sequences of 96,000 Float32 samples each, using seeds 19 and 20 |
 
 The [export check](../tools/export.py) rebuilds the assets in a temporary directory for a byte-for-byte comparison. See [Contributing](../CONTRIBUTING.md) to run it and [Benchmarks](benchmark.md) to interpret numerical agreement with the Python reference.

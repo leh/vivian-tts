@@ -18,19 +18,19 @@ cd vivian-1.0.0/Vivian
 sh pruefen.sh
 ```
 
-The smoke test checks both styles, segment order and overwrite protection. It creates temporary WAV files without playing them. Run Vivian as an ordinary user. The package does not install a background service.
+The smoke test checks Alltag synthesis, segment order and overwrite protection. It creates temporary WAV files without playing them. Run Vivian as an ordinary user. The package does not install a background service.
 
 ## Generate a WAV file
 
 ```sh
 ./vivian -o morning.wav 'Es ist 06:42 Uhr. Draußen sind es −3,5 °C.'
-./vivian --hauch -o night.wav 'Soll ich das Licht im Flur ausschalten?'
+./vivian -o hallway.wav 'Soll ich das Licht im Flur ausschalten?'
 ./vivian -o temperature.wav -- '-3 °C'
 ```
 
 The output is 24 kHz, 16-bit mono PCM. Each output path must be a new `.wav` file. Use `--` before input that starts with a minus sign.
 
-The command-line options retain their German names. `-o` or `--ausgabe` selects the output file, `--hauch` selects the breathier style and `--kerne 2` processes two segments in parallel.
+The command-line options retain their German names. `-o` or `--ausgabe` selects the output file and `--kerne 2` processes two segments in parallel.
 
 Short sentences work best. Spell out ambiguous abbreviations and large numbers when necessary. Vivian handles up to six digits before the decimal separator and four after it. Use German date and time formats such as `22.12.2026` and `07:15 Uhr`.
 
@@ -65,10 +65,10 @@ data:
   message: "Das Fenster im Bad ist noch offen."
   language: de_DE
   options:
-    voice: de_DE-vivian-hauch
+    voice: de_DE-vivian-alltag
 ```
 
-The example says “The bathroom window is still open.” For the default Alltag style, omit `options` or set the voice to `de_DE-vivian-alltag`. Hauch retains some audible pitch. Both styles target −21 LUFS with a peak limit of 0.89.
+The example says “The bathroom window is still open.” Alltag is the only voice. You may omit `options`. Update any automations that still request the old voice, as the server rejects unknown IDs. Vivian targets −21 LUFS with a peak limit of 0.89.
 
 ## Troubleshooting
 

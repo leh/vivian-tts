@@ -68,8 +68,49 @@ def raw_phones(text):
 
 
 # eSpeak setzt bei einigen Hausbegriffen den falschen Anlaut oder Wortakzent.
-# Die Korrekturen gelten für alle Sätze und beide Sprechweisen.
+# Nur ganze Lautfolgen eines Wortes ersetzen. Das Zeichen | markiert eine
+# Wortgrenze für das Modell, ohne eine Sprechpause zu erzwingen.
 PRONUNCIATIONS = {
+    # Ess-Tisch, Wohnungs-Tür und Eingangs-Tür behalten ein einfaches s.
+    'ɛ s ʃ t ɪ ʃ': 'ˈɛ s | t ˌɪ ʃ',
+    'ɛ s ʃ t ɪ ʃ ə': 'ˈɛ s | t ˌɪ ʃ ə',
+    'ɛ s ʃ t ɪ ʃ ə s': 'ˈɛ s | t ˌɪ ʃ ə s',
+    'ɛ s ʃ t ɪ ʃ s': 'ˈɛ s | t ˌɪ ʃ s',
+    'ɛ s ʃ t ɪ ʃ l a m p ə': 'ˈɛ s | t ɪ ʃ | l ˌa m p ə',
+    'ɛ s ʃ t ɪ ʃ l a m p ə n': 'ˈɛ s | t ɪ ʃ | l ˌa m p ə n',
+    'ɛ s ʃ t ɪ ʃ l ɪ ç t': 'ˈɛ s | t ɪ ʃ | l ˌɪ ç t',
+    'ɛ s ʃ t ɪ ʃ l ɔø ç t ə': 'ˈɛ s | t ɪ ʃ | l ˌɔø ç t ə',
+    'v oː n ʊ ŋ ʃ t yː ɾ': 'v ˈoː n ʊ ŋ s | t ˌyː ɾ',
+    'v oː n ʊ ŋ ʃ t yː r ə n': 'v ˈoː n ʊ ŋ s | t ˌyː r ə n',
+    'aɪ n ɡ a ŋ ʃ t yː ɾ': 'ˈaɪ n ɡ a ŋ s | t ˌyː ɾ',
+    'aɪ n ɡ a ŋ ʃ t yː r ə n': 'ˈaɪ n ɡ a ŋ s | t ˌyː r ə n',
+    # Stunde und Stand beginnen im Wortinneren mit sch+t.
+    'f iː ɾ t ə l s t ʊ n d ə': 'f ˈɪ ɾ t ə l | ʃ t ˌʊ n d ə',
+    'f iː ɾ t ə l s t ʊ n d ə n': 'f ˈɪ ɾ t ə l | ʃ t ˌʊ n d ə n',
+    'l ɑ d ɛ s t a n t': 'l ˈɑː d ə | ʃ t ˌa n t',
+    'l ɑ d eː ts ʊ s t a n t': 'l ˈɑː d ə | ts ˌuː ʃ t a n t',
+    'l ɑ d ɛ s t ɾ oː m': 'l ˈɑː d ə | ʃ t ɾ ˌoː m',
+    'l ɑ d ɛ s t ɛ k ɜ': 'l ˈɑː d ə | ʃ t ˌɛ k ɜ',
+    # Auch in Zusammensetzungen liegt der Hauptakzent auf dem a in Terrasse.
+    't ɛ r a s ə': 't ɛ r ˈa s ə',
+    't ɛ r a s ə n': 't ɛ r ˈa s ə n',
+    't ɛ r a s ɛ n t yː ɾ': 't ɛ r ˈa s ə n | t ˌyː ɾ',
+    't ɛ r a s ɛ n t yː r ə n': 't ɛ r ˈa s ə n | t ˌyː r ə n',
+    't ɛ r a s ɛ n l a m p ə': 't ɛ r ˈa s ə n | l ˌa m p ə',
+    't ɛ r a s ɛ n l ɪ ç t': 't ɛ r ˈa s ə n | l ˌɪ ç t',
+    't ɛ r a s ɛ n b ə l ɔø ç t ʊ ŋ': 't ɛ r ˈa s ə n | b ə l ˌɔø ç t ʊ ŋ',
+    't ɛ r a s ɛ n f ɛ n s t ɜ': 't ɛ r ˈa s ə n | f ˌɛ n s t ɜ',
+    # eSpeak NG 1.51 und 1.52 unterscheiden sich bei der Länge des ü.
+    'z ʏ d z aɪ t ə': 'z ˈyː t | z ˌaɪ t ə',
+    'z y d z aɪ t ə': 'z ˈyː t | z ˌaɪ t ə',
+    'z ʏ d z aɪ t ə n': 'z ˈyː t | z ˌaɪ t ə n',
+    'z y d z aɪ t ə n': 'z ˈyː t | z ˌaɪ t ə n',
+    'z ʏ t f ɛ n s t ɜ': 'z ˈyː t | f ˌɛ n s t ɜ',
+    'z y t f ɛ n s t ɜ': 'z ˈyː t | f ˌɛ n s t ɜ',
+    # Die bevorzugte Spülmaschine hat den Hauptakzent auf „schi“.
+    # Bei eSpeak 1.51 würde das einzelne y sonst zu einem langen ü.
+    'ʃ p y l m a ʃ iː n ə': 'ʃ p ˌʏ l m a ʃ ˈiː n ə',
+    'ʃ p y l m a ʃ iː n ə n': 'ʃ p ˌʏ l m a ʃ ˈiː n ə n',
     'j ɑ l uː z iː': 'ʒ a l uː z ˈiː',
     'j ɑ l uː z iː ə n': 'ʒ a l uː z ˈiː ə n',
     'm a ɾ k ɪ s ə': 'm a ɾ k ˈiː z ə',

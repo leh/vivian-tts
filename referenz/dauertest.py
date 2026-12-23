@@ -11,7 +11,7 @@ import time
 from prueflauf import speak
 from wyoming.client import AsyncClient
 from wyoming.tts import SynthesizeVoice
-from vivian_wyoming import ALLTAG, HAUCH
+from vivian_wyoming import ALLTAG
 
 
 async def main(kerne):
@@ -28,7 +28,7 @@ async def main(kerne):
         seconds = 0
         for i in range(101):
             text = f'Es ist {i%24:02d}:{(i*7)%60:02d} Uhr. Der Akku ist zu {i} % geladen.'
-            voice = SynthesizeVoice(name=HAUCH if i%2 else ALLTAG)
+            voice = SynthesizeVoice(name=ALLTAG)
             start = time.perf_counter()
             async with AsyncClient.from_uri(uri, read_timeout=10) as client:
                 data, _, level = await speak(client, text, voice)

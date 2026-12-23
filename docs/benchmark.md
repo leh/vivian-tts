@@ -1,6 +1,6 @@
 # Performance and audio comparison
 
-On December 22, 2026 we compared the pre-release Rust build with [Vivian-HA 1.2](../referenz/) on an Intel Core i5-8250U running Linux. Each run used low scheduling priority. The server and client shared either one or two logical CPUs. CPUs 0 and 1 were on separate physical cores.
+These timings describe the original build before the removal of the second voice. On December 22, 2026 we compared the pre-release Rust build with [Vivian-HA 1.2](../referenz/) on an Intel Core i5-8250U running Linux. Each run used low scheduling priority. The server and client shared either one or two logical CPUs. CPUs 0 and 1 were on separate physical cores.
 
 | Server | Cores | Ready | First response | Median | P95 | × real time | CPU time | Peak RAM |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ After that warm-up request, the client opened 100 new TCP connections and varied
 
 Each row represents one run. Additional runs of the optimized Rust build on two cores reached 137.4–139.5× real time. An earlier optimization run briefly reached a P95 of 155.3 ms. CPU frequency, system load, text length and phonetic transcription all affect results. A second synthesis thread only helps with multiple segments.
 
-## Reproduce the benchmark
+## Benchmark the current version
 
 Set up the [reference test environment](../CONTRIBUTING.md). The benchmark requires Linux, `taskset`, `nice`, access to CPUs 0 and 1 and a free loopback port.
 
@@ -24,7 +24,7 @@ cargo build --release --locked
 sh tools/benchmark.sh target/release/vivian
 ```
 
-Both programs use the same eSpeak NG library from the test environment. Python uses one BLAS thread per segment. The messages follow the [original workload](../referenz/dauertest.py). Compare PCM checksums between one and two threads of the same implementation. Expect small rounding differences between Rust and Python.
+Both programs use the same eSpeak NG library from the test environment. Python uses one BLAS thread per segment. The [current workload](../referenz/dauertest.py) varies the time and battery percentage and uses Alltag for every request. Compare PCM checksums between one and two threads of the same implementation. Expect small rounding differences between Rust and Python.
 
 To profile the acoustic network, audio head and spectral synthesis separately, generate a single WAV file with system eSpeak NG installed.
 
@@ -34,6 +34,6 @@ VIVIAN_PROFILE=1 ./target/release/vivian -o profile.wav 'Der Akku ist zu 45 % ge
 
 ## Audio fidelity
 
-All 1,232 training and development texts produced the same input features as the reference. On Linux, both styles of all 12 held-out texts produced 24 outputs of the same length as their Python counterparts. Loudness rounded to −21 LUFS. The minimum signal-to-noise ratio was 78.67 dB and the median was 84.24 dB.
+All 1,232 training and development texts produced the same input features as the reference. In a local macOS check of the single-voice build, all 12 held-out texts produced audio of the same length as the Python reference. Loudness rounded to −21 LUFS. The minimum signal-to-noise ratio was 79.69 dB and the median was 82.55 dB.
 
-Here the ratio compares the energy of the reference with the energy of the difference between the two signals. Rust shares NumPy's noise samples for the first four seconds of each of the first two segments. Beyond that point, or starting with the third segment, the generators differ. On an extra three-segment example, the ratio dropped to 23.95 dB for Alltag and 14.29 dB for Hauch. The tests compare length and loudness for that case. Listen separately for mispronounced words, unnatural sentence endings and audible artifacts.
+Here the ratio compares the energy of the reference with the energy of the difference between the two signals. Rust shares NumPy's noise samples for the first four seconds of each of the first two segments. Beyond that point, or starting with the third segment, the generators differ. On an extra three-segment example, the ratio dropped to 23.95 dB. The tests compare length and loudness for that case. Listen separately for mispronounced words, unnatural sentence endings and audible artifacts.

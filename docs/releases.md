@@ -23,7 +23,7 @@ After rustfmt and Clippy, CI runs the Rust tests, reference comparisons, Wyoming
 
 The [release script](../tools/release.sh) archives the Git commit and adds the Rust dependencies resolved by `cargo vendor --locked`. It extracts the source archive into a new directory and builds offline with an empty Cargo cache. Zig links the Linux binary for glibc 2.28. The binary has a portable CPU path and selects optimized instructions at runtime.
 
-CI unpacks the Linux archive and checks the version, license files, both voice styles, parallel segment ordering and overwrite protection. Finally, a Python Wyoming client connects to the packaged executable over loopback. The service uses the separately installed system copy of eSpeak NG. The completed files are in `dist/v1.0.0/`.
+CI unpacks the Linux archive and checks the version, license files, Alltag synthesis, parallel segment ordering and overwrite protection. Finally, a Python Wyoming client connects to the packaged executable over loopback. The service uses the separately installed system copy of eSpeak NG. The completed files are in `dist/v1.0.0/`.
 
 ## Build the Rust executable offline
 

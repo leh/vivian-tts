@@ -9,7 +9,6 @@ use std::{
 };
 
 const DAY: &str = "de_DE-vivian-alltag";
-const NIGHT: &str = "de_DE-vivian-hauch";
 fn info() -> Value {
     let item = |name: &str, description: &str| {
         json!({
@@ -24,13 +23,9 @@ fn info() -> Value {
         })
     };
     let mut program = item("vivian", "Vivian für deutsche Ansagen");
-    program["voices"] = [(DAY, "Vivian – Alltag"), (NIGHT, "Vivian – Hauch")]
-        .map(|(name, desc)| {
-            let mut v = item(name, desc);
-            v["languages"] = json!(["de_DE"]);
-            v
-        })
-        .into();
+    let mut voice = item(DAY, "Vivian – Alltag");
+    voice["languages"] = json!(["de_DE"]);
+    program["voices"] = json!([voice]);
     json!({"tts":[program]})
 }
 fn synth(engine: &mut Engine, d: &Value) -> Result<Vec<i16>> {
@@ -38,7 +33,7 @@ fn synth(engine: &mut Engine, d: &Value) -> Result<Vec<i16>> {
     ensure!(voice.is_null() || voice.is_object(), "Stimme");
     let name = &voice["name"];
     let lang = &voice["language"];
-    ensure!(name.is_null() || name == DAY || name == NIGHT, "Stimme");
+    ensure!(name.is_null() || name == DAY, "Stimme");
     ensure!(
         lang.is_null()
             || lang.as_str().is_some_and(|s| s
@@ -52,7 +47,7 @@ fn synth(engine: &mut Engine, d: &Value) -> Result<Vec<i16>> {
         d["text_format"].is_null() || d["text_format"] == "text",
         "Format"
     );
-    engine.say(d["text"].as_str().context("Text fehlt")?, name == NIGHT)
+    engine.say(d["text"].as_str().context("Text fehlt")?)
 }
 type Job = (Value, mpsc::Sender<Result<Vec<i16>>>);
 fn handle(socket: TcpStream, tx: mpsc::SyncSender<Job>) -> Result<()> {

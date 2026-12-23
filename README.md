@@ -4,14 +4,7 @@
 
 > Es ist 06:42 Uhr. Draußen sind es −3,5 °C.
 
-Hear how Vivian reads the same time and temperature in two styles.
-
-| Audio sample | Style | Wyoming voice ID |
-| --- | --- | --- |
-| [Alltag · WAV](examples/alltag.wav) | Clear, relaxed everyday speech. The default. | `de_DE-vivian-alltag` |
-| [Hauch · WAV](examples/hauch.wav) | Breathier speech with a faint voiced tone. | `de_DE-vivian-hauch` |
-
-Both styles target −21 LUFS. For a quieter night announcement, turn down the playback volume on the speaker.
+[Listen to Vivian reading this example](examples/alltag.wav). The voice is **Alltag**. Its Wyoming ID is `de_DE-vivian-alltag` and its target loudness is −21 LUFS.
 
 ## Make your first announcement
 
@@ -23,7 +16,7 @@ To build from source, install a current stable [Rust toolchain](https://rustup.r
 sudo apt install build-essential libespeak-ng1 espeak-ng-data
 cargo build --release --locked
 ./target/release/vivian -o battery.wav 'Der Akku ist zu 78 % geladen.'
-./target/release/vivian --hauch -o window.wav 'Das Fenster im Bad ist noch offen.'
+./target/release/vivian -o window.wav 'Das Fenster im Bad ist noch offen.'
 ```
 
 Vivian writes 24 kHz, 16-bit mono PCM. It leaves existing files untouched and never starts playback. Synthesis needs no Python, GPU or cloud service.
@@ -44,7 +37,7 @@ The [installation guide](docs/installation.md) covers voice selection, a complet
 
 Vivian was trained on short German messages about the home. It expands numbers, times, temperatures and percentages before converting the text to phonemes. Names, loanwords and ambiguous numbers can sound unexpected. It accepts up to 1,200 characters of plain German text in at most 32 segments. SSML and streaming text input are unsupported.
 
-On two cores of an Intel Core i5-8250U, 100 different two-sentence Wyoming requests took a median of **32.3 ms** each, including receipt of the full response and a loudness check. The server peaked at **25.6 MiB** of resident memory. See the [benchmark and audio comparison](docs/benchmark.md) for the Python baseline and test conditions.
+In a benchmark of the original two-style build on two cores of an Intel Core i5-8250U, 100 different two-sentence Wyoming requests took a median of **32.3 ms** each, including receipt of the full response and a loudness check. The server peaked at **25.6 MiB** of resident memory. See the [benchmark and audio comparison](docs/benchmark.md) for the Python baseline and test conditions.
 
 ## Train a voice or contribute
 

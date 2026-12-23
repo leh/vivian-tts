@@ -1,6 +1,6 @@
 # Contributing to Vivian
 
-Small, reproducible examples are especially helpful. For a pronunciation issue, include the text you typed, the pronunciation you expected and the selected style. Mention your operating system, CPU, Vivian version and eSpeak NG version. Replace real names, addresses and appointments with fictional examples.
+Small, reproducible examples are especially helpful. For a pronunciation issue, include the text you typed and the pronunciation you expected. Mention your operating system, CPU, Vivian version and eSpeak NG version. Replace real names, addresses and appointments with fictional examples.
 
 ## Run the Rust tests
 
@@ -58,8 +58,8 @@ For a new voice, use a separate run directory. Document the source of the data, 
 ## Before opening a pull or merge request
 
 - Add a small test for the changed behavior. Use training and development texts while tuning. Save the held-out texts for the final evaluation.
-- When changing sound, compare the same message in Alltag and Hauch. Describe any intended changes in pronunciation or level.
+- When changing sound, compare the same message before and after the change. Describe any intended changes in pronunciation or level.
 - For optimizations, include the [benchmark procedure](docs/benchmark.md), CPU, memory use and before-and-after results.
-- Review your file list. Keep private recordings, manifests, checkpoints, environments and release packages out of the contribution. The two short samples in `examples/` are intentionally versioned.
+- Review your file list. Keep private recordings, manifests, checkpoints, environments and release packages out of the contribution. The short Alltag sample in `examples/` is intentionally versioned.
 
 By contributing, you agree to share your work under the [license applicable to that component](NOTICE). Only submit material you have the right to redistribute.

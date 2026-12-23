@@ -1,4 +1,4 @@
-"""Train both Vivian styles from German speech and export a separate Rust voice."""
+"""Train Vivian from German speech and export a separate Rust voice."""
 
 import argparse
 from pathlib import Path

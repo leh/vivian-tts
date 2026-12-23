@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Correct German compound boundaries, vowels and stress for Esstisch, Wohnungstür, Viertelstunde, Terrassentür, Südseite and Ladestand. Retain the preferred original pronunciations of Haltestelle and Spülmaschine.
+- Recover the German vowel in words such as “durch” when eSpeak NG 1.51 returns a placeholder in IPA and identifies the sound as UR in its native format.
+- Keep Alltag as the only voice in the CLI, Wyoming, Python reference, trainer and model assets. Remove the second voice embedding and its adapter input.
+- Remove `--hauch` from existing scripts. In Home Assistant, omit the voice option or replace `de_DE-vivian-hauch` with `de_DE-vivian-alltag`. Requests for the old voice now fail.
+- Train on Alltag recordings only. The optional `style` field defaults to `alltag`. Initial weights must use the single-voice layout.
+
 ## 1.0.0
 
 First Rust release of Vivian, using the German voice model from Vivian-HA 1.2.

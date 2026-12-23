@@ -30,7 +30,7 @@ async def test():
         print(service.get_name(),language,voices)
         assert language=='de_DE'
         ids = [v.voice_id for v in voices]
-        assert ids==['de_DE-vivian-alltag','de_DE-vivian-hauch']
+        assert ids==['de_DE-vivian-alltag']
         assert not tts.async_supports_streaming_input()
         original = 'Das Fenster im Schlafzimmer ist noch offen.'
         clips = []
@@ -42,7 +42,7 @@ async def test():
                 assert wav.getparams()[:3]==(1,2,24000) and wav.getnframes()>24000
                 print(voice, round(wav.getnframes()/24000,3), 's', sha256(data).hexdigest()[:10])
             clips.append(data)
-        assert clips[0]==clips[1]!=clips[2]
+        assert clips[0]==clips[1]
         for voice in ids:
             fmt,data = await tts.async_get_tts_audio(
                 original+' Soll ich dich später noch einmal daran erinnern?', language, {'voice':voice})

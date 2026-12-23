@@ -15,11 +15,7 @@ SR, HOP = 24000,300
 
 def default_model():
     folder = Path(__file__).resolve().parent
-    for subdir in ('.','hauch/modell','ausbau/pilot'):
-        path = folder/subdir/'vivian-int8.npz'
-        if path.is_file():
-            return path
-    raise FileNotFoundError('Keine Vivian-Gewichte gefunden.')
+    return folder / 'vivian-int8.npz'
 
 
 @lru_cache(maxsize=7)
@@ -163,11 +159,10 @@ class Vivian:
         self.w = {}
         with np.load(path,allow_pickle=False) as archive:
             self.vocab = json.loads(str(archive['vocab']))
-            self.night = str(archive['night']) if 'night' in archive else 'fluestern'
-            if self.night not in ('fluestern','hauch'):
-                raise ValueError('Unbekannter Nachtmodus')
+            if archive['text.style.weight'].shape != (1, 112) or archive['adapter.net.0.weight'].shape != (144, 82, 3):
+                raise ValueError('Ein Vivian-Modell mit einer Alltagsstimme wird benötigt.')
             for name in archive.files:
-                if name in ('vocab','epoch','night') or name.endswith('.scale'):
+                if name in ('vocab','epoch') or name.endswith('.scale'):
                     continue
                 x = archive[name].astype('float32')
                 if x.ndim>1:
@@ -231,9 +226,9 @@ class Vivian:
             x = x+self.linear(silu(z),k+'.out.2')
         return x
 
-    def acoustic(self,inputs,mode):
+    def acoustic(self,inputs):
         phone = inputs[:,0]
-        style = self.w['text.style.weight'][mode]
+        style = self.w['text.style.weight'][0]
         h = (self.w['text.phoneme.weight'][phone]+.35*self.w['text.stress.weight'][inputs[:,1]]
              +self.linear(inputs[:,2:].astype('float32'),'text.other')+.4*style)
         h = self.layers(h,'text.text')
@@ -249,10 +244,10 @@ class Vivian:
         y = self.linear(np.concatenate([h[ids]+style*.3,times],axis=1),'text.frame')
         y = self.layers(y,'text.spectral')
         out = self.linear(self.norm(y,'text.out.0'),'text.out.1')
-        voiced = (out[:,80]>0)&((mode==0) or self.night=='hauch')
+        voiced = out[:,80]>0
         logf = out[:,81].clip(-2.5,2.5)
         f0 = np.where(voiced,200*np.exp(logf/5),np.float32(0))
-        c = np.stack([voiced,voiced*logf,np.full_like(logf,mode)],axis=1)
+        c = np.stack([voiced,voiced*logf],axis=1)
         z = np.concatenate([out[:,:80],c],axis=1)
         z = silu(self.conv(z,'adapter.net.0'))
         z = silu(self.conv(z,'adapter.net.2'))
@@ -302,11 +297,11 @@ class Vivian:
         nz[rows] = harmonic+modulated*gain[rows]
         return nz
 
-    def render(self,inputs,whisper=False,seed=19):
-        z,f0 = self.acoustic(inputs,int(whisper))
+    def render(self,inputs,seed=19):
+        z,f0 = self.acoustic(inputs)
         return self.audio(z,f0,*excitation(len(z)*HOP,seed))
 
-    def say(self,text,night=False):
+    def say(self,text):
         from zahlen import ansagetext
         if not isinstance(text,str) or len(text)>1200 or not text.strip():
             raise ValueError('Bitte 1 bis 1200 Zeichen angeben.')
@@ -333,7 +328,7 @@ class Vivian:
         # eSpeak bleibt seriell. Nur die unabhängigen Audiosignale dürfen parallel entstehen.
         inputs = [self.encode(t) for t in pieces]
         if len(inputs)==1:
-            return self.render(inputs[0],night)
+            return self.render(inputs[0])
         parts = []
         gap = np.zeros(2640,dtype='float32')
         for i in range(0,len(inputs),2):
@@ -342,11 +337,11 @@ class Vivian:
             more = i+1<len(inputs)
             task = None
             if more and self.sentence_pool is not None:
-                task = self.sentence_pool.submit(self.render,inputs[i+1],night,20+i)
-            parts.append(self.render(inputs[i],night,19+i))
+                task = self.sentence_pool.submit(self.render,inputs[i+1],20+i)
+            parts.append(self.render(inputs[i],19+i))
             if more:
                 parts.append(gap)
-                parts.append(task.result() if task else self.render(inputs[i+1],night,20+i))
+                parts.append(task.result() if task else self.render(inputs[i+1],20+i))
         return np.concatenate(parts)
 
 
@@ -361,13 +356,12 @@ if __name__=='__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('text')
     p.add_argument('-o','--ausgabe',type=Path,required=True)
-    p.add_argument('--fluestern','--hauch',action='store_true',help='Nachtmodus des geladenen Modells')
     p.add_argument('--modell',type=Path)
     a = p.parse_args()
     if a.ausgabe.exists() or a.ausgabe.suffix!='.wav' or not a.text.strip():
         p.error('Text und neuen WAV-Dateinamen angeben')
     model = Vivian(a.modell or default_model())
     start = time.perf_counter()
-    y = model.say(a.text,a.fluestern)
+    y = model.say(a.text)
     print(round(len(y)/SR,2),'s Audio in',round(time.perf_counter()-start,3),'s nach dem Laden')
     write(a.ausgabe,y)

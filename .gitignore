@@ -16,7 +16,6 @@ __pycache__/
 .env.*
 *.wav
 !examples/alltag.wav
-!examples/hauch.wav
 
 # Local project notes and historical benchmark report
 /AUFTRAG.md

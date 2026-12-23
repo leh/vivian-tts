@@ -1,6 +1,6 @@
 # Adapt Vivian to another language
 
-Vivian currently speaks **German**. Alltag and Hauch are two styles of the same model. To build an English voice, for example, you need English transcripts, matching recordings and weights that map English phonemes to sound and duration. Changing the eSpeak NG voice only changes the transcription.
+Vivian currently speaks **German**. It has one voice, Alltag. To build an English voice, for example, you need English transcripts, matching recordings and weights that map English phonemes to sound and duration. Changing the eSpeak NG voice only changes the transcription.
 
 Start with a separate executable per language. This keeps the protocol and audio interfaces simple and leaves the German voice available for comparison. The [training guide](training.md) walks through a complete German run. Use it to verify the tools before changing the language.
 
@@ -65,9 +65,9 @@ If lexical tone or other prosodic features need a separate representation, chang
 
 ## 3. Prepare recordings and train the network
 
-Use recordings with clear permission for the intended use. Keep the transcript and style for every recording. Split by topic before recording, keeping all renditions of a sentence together. The German [model card](model-card.md) describes the 1,220 everyday and 623 breathier training recordings. The [text lists](../referenz/) are included.
+Use recordings with clear permission for the intended use. Keep the transcript for every recording. Split by topic before recording, keeping all renditions of a sentence together. The German [model card](model-card.md) describes the original training data. The [text lists](../referenz/) are included.
 
-Check the transcript, stress, tempo and level. Reserve difficult phoneme pairs, questions and unusual household terms for listening tests. Hauch needs some measurable fundamental frequency. The current pitch extractor searches between 110 and 500 Hz.
+Check the transcript, stress, tempo and level. Reserve difficult phoneme pairs, questions and unusual household terms for listening tests. The current pitch extractor searches between 110 and 500 Hz.
 
 The [trainer](../trainer/) implements three stages.
 
@@ -82,7 +82,7 @@ The [trainer](../trainer/) implements three stages.
 | Phoneme to time | Hidden width 112, duration target `ln(1 + frames)`, cumulative rounding |
 | Time to acoustics | 82 values per frame comprising 80 spectral values, one voicing logit and one pitch prediction |
 | Pitch | When the voicing logit is positive, `F0 = 200 × exp(clamp(logf, −2.5, 2.5) / 5)`. Otherwise F0 is zero. |
-| Adapter | 80 spectral values, a voicing flag, masked log pitch and a style ID give 83 inputs. Two 144-channel convolutions and a projection produce 128 outputs. |
+| Adapter | 80 spectral values, a voicing flag and masked log pitch give 82 inputs. Two 144-channel convolutions and a projection produce 128 outputs. |
 | Audio head | 128 controls and F0 per frame. [audio.rs](../src/audio.rs) combines the resulting filter coefficients with harmonic and noise excitation. |
 
 The pitch range is tailored to Vivian. For a lower voice, even the lower inference bound of about 121 Hz may be too high. Adjust the training target, normalization and clipping in the trainer and both inference implementations together. Check early that the frozen audio head can reproduce the target sounds with a new adapter.
@@ -90,9 +90,9 @@ The pitch range is tailored to Vivian. For a lower voice, even the lower inferen
 ## 4. Export the weights and test the service
 
 1. Keep a separate reference implementation and corpus for the new language. The current [exporter](../tools/export.py) imports German number words and pronunciation rules. Change those sources together with the training encoder and comparison tools.
-2. The [quantizer](../trainer/checkpoint.py) writes groups named `text.*`, `adapter.*` and `kopf.*`. See [meta.json](../assets/meta.json) for names and shapes. The NPZ key `vocab` contains a JSON mapping. The two-style model sets `night` to `hauch`. Vectors use Float16. Matrices and filters use INT8 with one Float16 scale per output row stored under `<name>.scale`. The scale is `max(1e-8, max(abs(row))) / 127`. Divide by the scale, round and clip to [−127, 127].
+2. The [quantizer](../trainer/checkpoint.py) writes groups named `text.*`, `adapter.*` and `kopf.*`. See [meta.json](../assets/meta.json) for names and shapes. The NPZ key `vocab` contains a JSON mapping. The voice embedding has one row. Vectors use Float16. Matrices and filters use INT8 with one Float16 scale per output row stored under `<name>.scale`. The scale is `max(1e-8, max(abs(row))) / 127`. Divide by the scale, round and clip to [−127, 127].
 3. The exporter writes layers in archive order. Each layer contains little-endian Float32 vectors or scales followed, for quantized tensors, by INT8 values. Convolution axes change from output/input/time to output/time/input. `noise.bin` contains two reproducible noise sequences. The build embeds these assets.
 4. Choose a Wyoming language code such as `en_US` and unique voice IDs. The eSpeak NG name `en-us` selects the transcription voice. Update request validation, the startup sentence, CLI help, tests and audio samples.
-5. Compare text features against the new reference, then intermediate tensors and audio with identical noise. Ask native speakers to assess loudness, intelligibility, word stress and sentence endings in both styles. Finish with the held-out texts, concurrent clients and a run on the target CPU.
+5. Compare text features against the new reference, then intermediate tensors and audio with identical noise. Ask native speakers to assess loudness, intelligibility, word stress and sentence endings. Finish with the held-out texts, concurrent clients and a run on the target CPU.
 
 A high signal-to-noise ratio indicates numerical agreement with the reference. Listening tests establish how well the voice speaks the new language.

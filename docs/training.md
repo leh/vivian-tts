@@ -1,6 +1,6 @@
 # Train and export a Vivian voice
 
-The [optional PyTorch trainer](../trainer/) runs on a CPU. It learns phoneme durations, spectral features and pitch from German recordings in the Alltag and Hauch styles. It also trains the adapter that drives the frozen Paradee audio head.
+The [optional PyTorch trainer](../trainer/) runs on a CPU. It learns phoneme durations, spectral features and pitch from German recordings of the Alltag voice. It also trains the adapter that drives the frozen Paradee audio head.
 
 **For ordinary speech synthesis, use the [installation guide](installation.md).** The release binary already has a trained voice. Training is a separate workflow and writes to a new directory. You can compare the result with the original without replacing any shipped files.
 
@@ -18,7 +18,7 @@ The [installer](../trainer/install.sh) selects matching CPU wheels for Torch and
 
 ## Try a complete run in a few commands
 
-The demo synthesizes two short German sentences in both styles using the bundled reference model. One pair goes into training and the other into validation. This exercises the full pipeline with four temporary examples. The resulting voice is only useful for checking the tools.
+The demo synthesizes two short German sentences using the bundled reference model. One sentence goes into training and the other into validation. The resulting voice is only useful for checking the tools.
 
 ```sh
 .venv-trainer/bin/python -m trainer.demo target/demo-corpus
@@ -26,29 +26,26 @@ The demo synthesizes two short German sentences in both styles using the bundled
   --output target/demo-run --align-epochs 1 --adapter-steps 1 --epochs 1
 sh tools/build-voice.sh target/demo-run
 ./target/demo-run/vivian -o target/demo-run/day.wav 'Ist das Licht an?'
-./target/demo-run/vivian --hauch -o target/demo-run/night.wav 'Ist das Licht an?'
 ```
 
 Choose fresh paths when repeating these commands. The demo, trainer, build helper and WAV writer refuse to overwrite existing results. The [build helper](../tools/build-voice.sh) compiles the current Rust sources in a temporary directory with the new assets. It writes the resulting native executable to the run directory and leaves the standard release build alone.
 
 ## Prepare a corpus
 
-Use recordings you have permission to train on. Start with short clips with accurate transcripts, consistent speaker identity and minimal background noise. Listen for clipped consonants, missing words and unintended emphasis. Keep Hauch lightly voiced so the pitch extractor can track some of its vowels.
+Use recordings you have permission to train on. Start with short clips with accurate transcripts, consistent speaker identity and minimal background noise. Listen for clipped consonants, missing words and unintended emphasis.
 
-Make two UTF-8 JSON Lines files in a corpus directory, with one JSON object per recording. Each file needs examples of both styles. The paths in `wav` are relative to the corpus directory.
+Make two UTF-8 JSON Lines files in a corpus directory, with one JSON object per recording. Use only Alltag recordings. The optional `style` field defaults to `alltag`. The loader rejects other values. The paths in `wav` are relative to the corpus directory.
 
 **`corpus/train.jsonl`**
 
 ```jsonl
 {"text":"Das Licht ist an.","style":"alltag","wav":"train/day-001.wav"}
-{"text":"Das Licht ist an.","style":"hauch","wav":"train/night-001.wav"}
 ```
 
 **`corpus/dev.jsonl`**
 
 ```jsonl
 {"text":"Der Akku ist voll.","style":"alltag","wav":"dev/day-002.wav"}
-{"text":"Der Akku ist voll.","style":"hauch","wav":"dev/night-002.wav"}
 ```
 
 - Supply mono WAV files at **24,000 Hz** with at least **0.4 seconds** of finite, non-silent audio in the range [−1, 1]. Each clip should contain a single short utterance.
@@ -73,7 +70,7 @@ The default run starts the acoustic network and adapter from the bundled INT8 mo
 | `--adapter-steps` | 720 | Optimize the adapter on 32-frame crops. |
 | `--epochs` | 14 | Fit the acoustic model using aligned durations. |
 | `--threads` | 2 | Set the PyTorch CPU thread count. |
-| `--initial-model PATH` | Bundled NPZ | Start a new run from a compatible two-style Vivian INT8 model. Optimizer state starts fresh. |
+| `--initial-model PATH` | Bundled NPZ | Start a new run from a compatible single-voice Vivian INT8 model. Optimizer state starts fresh. |
 | `--scratch` | Off | Randomly initialize the acoustic network and adapter. The vocabulary and frozen head still come from Vivian. Mutually exclusive with `--initial-model`. |
 | `--decoder PATH` | Head from the NPZ | Load the original full-precision audio head from [Paradee 8M v1.2](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.2/tree/ed2934d4df8a4fd891e29584c5e1104649409765). |
 
@@ -81,7 +78,7 @@ The optional `decoder.pt` must have SHA-256 `f829c4c8fd191ea0cbadd41fdb27737a85f
 
 ## Understand the stages and outputs
 
-1. [Feature extraction](../trainer/data.py) computes 100-band log-mel spectra with a 256-sample hop for alignment. It also measures pitch with Praat and builds 80-band acoustic targets with a 300-sample hop. Both styles retain pitch.
+1. [Feature extraction](../trainer/data.py) computes 100-band log-mel spectra with a 256-sample hop for alignment. It also measures pitch with Praat and builds 80-band acoustic targets with a 300-sample hop.
 2. [Alignment](../trainer/alignment.py) trains a CTC recognizer on the training split and selects the checkpoint with the lowest validation loss. A constrained path assigns frames to the known phoneme sequence. The trainer maps cumulative boundaries to the 300-sample grid.
 3. [Adapter training](../trainer/train.py) passes measured spectra and pitch through the adapter and the [frozen Paradee head](../trainer/head.py). Two log-mel losses compare the reconstructed audio with the recording. Validation reuses fixed crops and noise.
 4. [Acoustic training](../trainer/models.py) predicts duration, mel spectra, voicing and pitch. The loss also compares the change in spectra between successive frames. Measured durations keep the predictions aligned with the targets during training.
@@ -94,7 +91,7 @@ The optional `decoder.pt` must have SHA-256 `f829c4c8fd191ea0cbadd41fdb27737a85f
 | `assets/meta.json`, `assets/model.bin`, `assets/noise.bin` | Inputs for a separate Rust build |
 | `vivian` | Native binary created by `sh tools/build-voice.sh` |
 
-The released voice grew out of several training stages, including an earlier pilot and a transition to lightly voiced Hauch. The repository provides the training algorithms and the final quantized model. New data, initialization, alignment and numerical differences will change the result. See the [model card](model-card.md) for the historical corpus and the [language guide](language-porting.md) before changing the phoneme inventory.
+The bundled weights retain the Alltag path from an earlier joint training run. The repository provides the training algorithms and the final quantized model. New data, initialization, alignment and numerical differences will change the result. See the [model card](model-card.md) for the historical corpus and the [language guide](language-porting.md) before changing the phoneme inventory.
 
 ## Check the result
 
@@ -104,4 +101,4 @@ Run the trainer tests with the training environment and Cargo available.
 .venv-trainer/bin/python -B -m unittest -v trainer.test_trainer
 ```
 
-The tests cover data validation, repeated phonemes, cumulative timing, weight conversion and an end-to-end Rust build. They compare both styles of the newly trained model with Python. Use the same sentences, speaker and volume for listening tests, including questions, numbers and difficult names. Judge both styles on held-out recordings before using a new voice for announcements.
+The tests cover data validation, repeated phonemes, cumulative timing, weight conversion and an end-to-end Rust build. They compare the newly trained model with Python. Use the same sentences, speaker and volume for listening tests, including questions, numbers and difficult names. Judge the result on held-out recordings before using a new voice for announcements.

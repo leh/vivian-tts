@@ -19,13 +19,12 @@ from wyoming.tts import Synthesize
 from vivian_cpu import SR, Vivian, default_model, pcm
 
 ALLTAG = 'de_DE-vivian-alltag'
-HAUCH = 'de_DE-vivian-hauch'
 FORMAT = dict(rate=SR, width=2, channels=1)
 ART = dict(installed=True, version='1.2', attribution=Attribution(
     name='Vivian mit Paradee von Sahil Mahendrakar', url='https://github.com/sahilmahendrakar/paradee'))
 INFO = Info(tts=[TtsProgram(name='vivian', description='Vivian für deutsche Ansagen', **ART,
     voices=[TtsVoice(name=name, languages=['de_DE'], description=description, **ART)
-            for name, description in [(ALLTAG, 'Vivian – Alltag'), (HAUCH, 'Vivian – Hauch')]])])
+            for name, description in [(ALLTAG, 'Vivian – Alltag')]])])
 
 
 class Handler(AsyncEventHandler):
@@ -36,13 +35,13 @@ class Handler(AsyncEventHandler):
     def synthesize(self, request):
         voice = request.voice
         name = (voice and voice.name) or ALLTAG
-        if name not in (ALLTAG, HAUCH):
+        if name != ALLTAG:
             raise ValueError('Unbekannte Stimme')
         if voice and voice.language and voice.language.lower().replace('_', '-').split('-')[0] != 'de':
             raise ValueError('Nur deutsche Ansagen möglich')
         if request.text_format not in (None, 'text'):
             raise ValueError('Bitte Klartext ohne SSML senden')
-        return pcm(self.model.say(request.text, name == HAUCH))
+        return pcm(self.model.say(request.text))
 
     async def handle_event(self, event):
         if Describe.is_type(event.type):
@@ -65,9 +64,6 @@ class Handler(AsyncEventHandler):
 
 
 async def start(model, pool, host='127.0.0.1', port=0):
-    if model.night != 'hauch':
-        raise ValueError('Hierfür werden die Gewichte mit Hauch-Stimme benötigt.')
-
     async def connect(reader, writer):
         with suppress(ConnectionError, asyncio.IncompleteReadError):
             await Handler(reader, writer, model, pool).run()

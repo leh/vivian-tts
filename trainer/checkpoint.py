@@ -40,8 +40,6 @@ class Best:
 
 def initialize(base, scratch=False, decoder=None):
     """Use the embedded head by default, or the verified full-precision Paradee head."""
-    if base.night != "hauch":
-        raise ValueError("Expected a Vivian model with the Hauch style")
     torch.manual_seed(322)
     voice = Voice(len(base.vocab))
     torch.manual_seed(715)
@@ -71,7 +69,6 @@ def pack(path, vocab, epoch, voice, adapter, head):
     params = {
         "vocab": json.dumps(vocab, ensure_ascii=False),
         "epoch": epoch,
-        "night": "hauch",
     }
     for group, model in (("text", voice), ("adapter", adapter), ("kopf", head)):
         for key, tensor in model.state_dict().items():

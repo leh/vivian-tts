@@ -24,14 +24,13 @@ def mel(n):
 
 
 def crops(rows, n, rng):
-    x, y, f, s = [], [], [], []
+    x, y, f = [], [], []
     for row in rows:
         i = rng.randint(0, len(row["freq"]) - n)
         x.append(row["spec"][i : i + n].T)
         y.append(row["audio"][i * HOP : (i + n) * HOP])
         f.append(row["freq"][i : i + n])
-        s.append(row["mode"])
-    return torch.stack(x), torch.stack(y), torch.stack(f), torch.tensor(s)
+    return torch.stack(x), torch.stack(y), torch.stack(f)
 
 
 def masked(x, mask):
@@ -40,9 +39,8 @@ def masked(x, mask):
 
 def losses(model, b):
     text = pad(b, "features")
-    mode = torch.tensor([r["mode"] for r in b])
     d = pad(b, "durations")
-    pred, spec, uv, height, active = model(text, mode, d)
+    pred, spec, uv, height, active = model(text, d)
     goal = pad(b, "spec")
     f0 = pad(b, "freq")
     target = torch.log1p(d.float())
@@ -58,7 +56,7 @@ def losses(model, b):
 
 
 def train_adapter(model, head, train, dev, steps, output, *, scratch):
-    """Backpropagate through the frozen head to fit the 83-to-128 adapter."""
+    """Backpropagate through the frozen head to fit the 82-to-128 adapter."""
     torch.manual_seed(715)
     rng = random.Random(505)
     bench = crops(dev, CROP, random.Random(13))
@@ -69,8 +67,8 @@ def train_adapter(model, head, train, dev, steps, output, *, scratch):
     best = Best(output / "adapter.pt")
 
     def loss(batch, noise=None):
-        spec, target, freq, style = batch
-        controls = model(spec, freq, style)
+        spec, target, freq = batch
+        controls = model(spec, freq)
         audio = head(controls, freq, noise=noise)
         return sum(
             F.l1_loss((t(audio) + 0.002).log(), (t(target) + 0.002).log())
@@ -79,11 +77,11 @@ def train_adapter(model, head, train, dev, steps, output, *, scratch):
 
     for i in range(1, steps + 1):
         batch = rng.sample(train, min(6, len(train)))
-        spec, audio, freq, style = crops(batch, CROP, rng)
+        spec, audio, freq = crops(batch, CROP, rng)
         # Allow small errors in spectra predicted by the text model.
         spec = spec + torch.randn_like(spec) * 0.04
         opt.zero_grad(set_to_none=True)
-        objective = loss((spec, audio, freq, style))
+        objective = loss((spec, audio, freq))
         objective.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 3.0, error_if_nonfinite=True)
         opt.step()
@@ -126,7 +124,6 @@ def train_voice(model, train, dev, vocab, epochs, output, *, scratch):
             running / len(train),
             metric,
             vocab=vocab,
-            night="hauch",
             losses=validation,
         )
     return best.restore(model)

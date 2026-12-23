@@ -13,7 +13,7 @@ pub struct Model {
     synth: Synth,
     profile: bool,
     #[cfg(test)]
-    trace: Option<usize>,
+    trace: bool,
 }
 // SiLU and GELU only need exp within ±80. Reduce the argument to
 // ±ln(2)/2 and use a seventh-order Taylor polynomial and an exact power of two.
@@ -117,7 +117,7 @@ impl Model {
             synth: Synth::new(),
             profile: std::env::var_os("VIVIAN_PROFILE").is_some(),
             #[cfg(test)]
-            trace: None,
+            trace: false,
         }
     }
     fn w(&self, k: &str) -> &[f32] {
@@ -125,8 +125,8 @@ impl Model {
     }
     fn check(&self, _k: &str, x: Vec<f32>) -> Vec<f32> {
         #[cfg(test)]
-        if let Some(m) = self.trace {
-            crate::audio::compare(m, _k, &x, 65.)
+        if self.trace {
+            crate::audio::compare(_k, &x, 65.)
         }
         x
     }
@@ -238,8 +238,8 @@ impl Model {
         }
         x
     }
-    fn acoustic(&self, inp: &Features, mode: usize) -> (Vec<f32>, Vec<f32>) {
-        let style = &self.w("text.style.weight")[mode * 112..][..112];
+    fn acoustic(&self, inp: &Features) -> (Vec<f32>, Vec<f32>) {
+        let style = self.w("text.style.weight");
         let other: Vec<_> = inp
             .iter()
             .flat_map(|r| r[2..].iter().map(|&v| v as f32))
@@ -285,11 +285,7 @@ impl Model {
             let logf = r[81].clamp(-2.5, 2.5);
             f.push(if voiced { 200. * (logf / 5.).exp() } else { 0. });
             z.extend_from_slice(&r[..80]);
-            z.extend([
-                voiced as u8 as f32,
-                if voiced { logf } else { 0. },
-                mode as f32,
-            ]);
+            z.extend([voiced as u8 as f32, if voiced { logf } else { 0. }]);
         }
         for key in ["adapter.net.0", "adapter.net.2"] {
             z = activate(self.linear(&z, key), false)
@@ -312,10 +308,10 @@ impl Model {
         let h = self.norm(&h, "kopf.norm1");
         (self.linear(&h, "kopf.out"), self.linear(&h, "kopf.out_b"))
     }
-    pub fn render(&self, inp: &Features, night: bool, seed: usize) -> Vec<f32> {
+    pub fn render(&self, inp: &Features, seed: usize) -> Vec<f32> {
         use std::time::Instant;
         let t = Instant::now();
-        let (z, f) = self.acoustic(inp, night as usize);
+        let (z, f) = self.acoustic(inp);
         let a = Instant::now();
         let (o, b) = self.head(&z);
         let h = Instant::now();
@@ -336,17 +332,15 @@ impl Model {
 #[ignore = "tools/export.py"]
 fn layers() {
     let mut model = Model::new(&crate::meta());
-    for mode in 0..2 {
-        model.trace = Some(mode);
-        let inp = crate::audio::vector(mode, "input")
-            .as_chunks::<7>()
-            .0
-            .iter()
-            .map(|r| std::array::from_fn(|i| r[i] as usize))
-            .collect();
-        let y = model.render(&inp, mode == 1, 19);
-        crate::audio::compare(mode, "audio", &y, 40.);
-    }
+    model.trace = true;
+    let inp = crate::audio::vector("input")
+        .as_chunks::<7>()
+        .0
+        .iter()
+        .map(|r| std::array::from_fn(|i| r[i] as usize))
+        .collect();
+    let y = model.render(&inp, 19);
+    crate::audio::compare("audio", &y, 40.);
 }
 
 #[test]
@@ -359,7 +353,7 @@ fn embedded_voice() {
         assert_eq!(vocab[*symbol], id);
     }
     for (name, width) in [
-        ("text.style.weight", 2),
+        ("text.style.weight", 1),
         ("text.out.1.weight", 82),
         ("adapter.net.4.weight", 128),
         ("kopf.out.weight", 1282),

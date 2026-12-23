@@ -9,17 +9,17 @@ class Adapter(nn.Module):
     def __init__(self):
         super().__init__()
         self.net = nn.Sequential(
-            nn.Conv1d(83, 144, 3, padding=1),
+            nn.Conv1d(82, 144, 3, padding=1),
             nn.SiLU(),
             nn.Conv1d(144, 144, 3, padding=1),
             nn.SiLU(),
             nn.Conv1d(144, 128, 1),
         )
 
-    def forward(self, spec, f0, style):
+    def forward(self, spec, f0):
         voice = (f0 > 0).float()
         logf = (f0.clamp(min=90) / 200).log() * voice
-        c = torch.stack([voice, logf * 5, style[:, None].float().expand_as(f0)], dim=1)
+        c = torch.stack([voice, logf * 5], dim=1)
         return self.net(torch.cat([spec, c], dim=1))
 
 
@@ -57,7 +57,7 @@ class Voice(nn.Module):
         self.phoneme = nn.Embedding(n, width, padding_idx=0)
         self.stress = nn.Embedding(3, width)
         self.other = nn.Linear(5, width)
-        self.style = nn.Embedding(2, width)
+        self.style = nn.Embedding(1, width)
         self.text = nn.ModuleList(Layer(width, d) for d in (1, 2, 4, 1))
         self.dur = nn.Sequential(
             nn.LayerNorm(width), nn.Linear(width, 64), nn.SiLU(), nn.Linear(64, 1)
@@ -66,10 +66,10 @@ class Voice(nn.Module):
         self.spectral = nn.ModuleList(Layer(width, d) for d in (1, 2, 4, 1))
         self.out = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 82))
 
-    def forward(self, features, mode, d=None):
+    def forward(self, features, d=None):
         phone = features[:, :, 0]
         exists = (phone != 0).unsqueeze(-1)
-        style = self.style(mode)[:, None]
+        style = self.style.weight[0]
         h = (
             self.phoneme(phone)
             + self.stress(features[:, :, 1]) * 0.35

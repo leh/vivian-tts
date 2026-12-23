@@ -104,13 +104,17 @@ class TrainerTest(unittest.TestCase):
             ({"text": "DAS Licht ist an!"}, "same transcript"),
             ({"wav": "train-alltag.wav"}, "Duplicate recording"),
             ({"style": "unknown"}, "Style must"),
+            ({"style": "hauch"}, "Style must"),
             ({"split": "test"}, "Wrong split"),
         ):
             manifest.write_text(json.dumps(original[0] | patch) + "\n")
             with self.assertRaisesRegex(ValueError, error):
                 load_corpus(corpus, self.base)
         manifest.write_text(json.dumps(original[0]) + "\n")
-        with self.assertRaisesRegex(ValueError, "both alltag and hauch"):
+        train, dev = load_corpus(corpus, self.base)
+        self.assertEqual((len(train), len(dev)), (1, 1))
+        manifest.write_text("")
+        with self.assertRaisesRegex(ValueError, "at least one recording"):
             load_corpus(corpus, self.base)
 
     def test_train_export_build_and_synthesize(self):
@@ -160,20 +164,19 @@ class TrainerTest(unittest.TestCase):
             VIVIAN_DATA=espeakng_loader.get_data_path(),
         )
         text = "Ist das Licht an?"
-        for mode in (0, 1):
-            name = output / f"{mode}.wav"
-            subprocess.run(
-                [output / "vivian", *(["--hauch"] if mode else []), "-o", name, text],
-                env=env,
-                check=True,
-            )
-            with wave.open(str(name)) as f:
-                self.assertEqual(f.getparams()[:3], (1, 2, 24000))
-                actual = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2")
-            expected = np.frombuffer(pcm(trained.say(text, mode)), dtype="<i2").astype(
-                float
-            )
-            self.assertEqual(len(expected), len(actual))
-            self.assertGreater(
-                np.linalg.norm(expected), 300 * np.linalg.norm(expected - actual)
-            )
+        name = output / "alltag.wav"
+        subprocess.run(
+            [output / "vivian", "-o", name, text],
+            env=env,
+            check=True,
+        )
+        with wave.open(str(name)) as f:
+            self.assertEqual(f.getparams()[:3], (1, 2, 24000))
+            actual = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2")
+        expected = np.frombuffer(pcm(trained.say(text)), dtype="<i2").astype(
+            float
+        )
+        self.assertEqual(len(expected), len(actual))
+        self.assertGreater(
+            np.linalg.norm(expected), 300 * np.linalg.norm(expected - actual)
+        )

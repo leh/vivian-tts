@@ -43,7 +43,7 @@ async def run(binary, cores, check=False):
 
         for i in range(101):
             text = f"Es ist {i % 24:02d}:{(i * 7) % 60:02d} Uhr. Der Akku ist zu {i} % geladen."
-            voice = SynthesizeVoice(name=server.HAUCH if i % 2 else server.ALLTAG)
+            voice = SynthesizeVoice(name=server.ALLTAG)
             t = now()
             async with AsyncClient.from_uri(uri, read_timeout=10) as client:
                 data, _, level = await speak(client, text, voice)
