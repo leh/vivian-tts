@@ -2,7 +2,7 @@
 
 Vivian spricht kurze deutsche Ansagen lokal auf der CPU. **Alltag** ist die einzige Stimme. Die Sprachausgabe läuft offline mit NumPy und der deutschen Lautschrift von eSpeak NG. Für den Dienst kommt Wyoming hinzu. Es gibt keine automatische Anmeldung bei Home Assistant und keinen Autostart.
 
-Diese Fassung verwendet die Alltagsgewichte aus Vivian-HA 1.2. Die Laufzeit berechnet Teile des Anregungsrauschens einmal vor und verwendet sie wieder. Dabei speichert sie weder Ansagetexte noch fertige Sprache im Cache. Die Berechnung der harmonischen Anregung entfällt in vollständig stimmlosen Analysefenstern.
+Diese Fassung verwendet dieselbe nachtrainierte Alltagsstimme wie die Rust-Version. Die Laufzeit berechnet Teile des Anregungsrauschens einmal vor und verwendet sie wieder. Dabei speichert sie weder Ansagetexte noch fertige Sprache im Cache. Die Berechnung der harmonischen Anregung entfällt in vollständig stimmlosen Analysefenstern.
 
 ## Mit Python starten
 
@@ -72,7 +72,7 @@ data:
 - Uhrzeiten wie 06:42 Uhr, Temperaturen, Prozentangaben, häufige Einheiten und einfache Daten wie 22.12.2026 werden ausgeschrieben. Kurze Sätze sind am zuverlässigsten. Komplexe Zahlen, Abkürzungen und fremdsprachige Namen möglichst ausschreiben. Mehrdeutige Schreibweisen mit Tausenderpunkten vermeiden.
 - Höchstens 1.200 Zeichen, nach dem Ausschreiben 2.400 Zeichen und 32 Satzteile. Lange Sätze werden an Wortgrenzen geteilt. Kein SSML. Die Aussprache einzelner Konsonanten und seltener Wörter kann undeutlich bleiben. Das betrifft zum Beispiel „Jalousien“ und „Markise“.
 - Die komprimierten Gewichte umfassen 1,67 MB und 1.749.589 Parameter. Die Matrizen sind mit acht Bit pro Gewicht gespeichert. Skalierungen und Vektoren liegen mit 16 Bit vor. Nach dem Laden rechnet NumPy in Gleitkomma. Python, die Bibliotheken, eSpeak-Sprachdaten und Arbeitsspeicher kommen hinzu.
-- Das Vorgängermodell wurde mit 1.220 Alltagsaufnahmen und 623 Aufnahmen einer zweiten Sprechweise trainiert. Für diese Fassung wurden die nur für die zweite Sprechweise benötigten Gewichte entfernt.
+- Das Vorgängermodell wurde mit 1.220 Alltagsaufnahmen und 623 Aufnahmen einer zweiten Sprechweise trainiert. Nach dem Entfernen der zweiten Stimme wurde Alltag mit insgesamt 1.998 Aufnahmen nachtrainiert. Anschließend wurde die Audiostufe für Alltag angepasst.
 
 ## Herkunft
 

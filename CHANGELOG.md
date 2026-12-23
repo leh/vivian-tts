@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Update the embedded Alltag voice and Python reference with weights fine-tuned on 1,998 synthetic recordings, including an adapted Paradee audio head. Refresh the WAV example.
 - Correct German compound boundaries, vowels and stress for Esstisch, Wohnungstür, Viertelstunde, Terrassentür, Südseite and Ladestand. Retain the preferred original pronunciations of Haltestelle and Spülmaschine.
 - Recover the German vowel in words such as “durch” when eSpeak NG 1.51 returns a placeholder in IPA and identifies the sound as UR in its native format.
 - Keep Alltag as the only voice in the CLI, Wyoming, Python reference, trainer and model assets. Remove the second voice embedding and its adapter input.

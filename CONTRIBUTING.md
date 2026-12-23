@@ -51,7 +51,7 @@ The tests create a small synthetic corpus, train and export a voice, build a sep
 | Corpus loading and alignment | [trainer/data.py](trainer/data.py) and [trainer/alignment.py](trainer/alignment.py) |
 | Training and quantization | [trainer/train.py](trainer/train.py) and [trainer/checkpoint.py](trainer/checkpoint.py) |
 
-The [reference directory](referenz/) preserves Vivian-HA 1.2, including its original German README and test texts. Keep this baseline intact when investigating a failing test. The exporter reads its dictionaries and model. Run `.venv/bin/python tools/export.py --check` to verify the assets byte for byte. Running the exporter without `--check` replaces the files in `assets/` with the reference export.
+The [reference directory](referenz/) contains the Python implementation, the current Alltag model and the original text lists. Keep this baseline intact when investigating a failing test. The exporter reads its dictionaries and model. Run `.venv/bin/python tools/export.py --check` to verify the assets byte for byte. Running the exporter without `--check` replaces the files in `assets/` with the reference export.
 
 For a new voice, use a separate run directory. Document the source of the data, permissions and expected differences. See [Porting to another language](docs/language-porting.md) for the model interfaces.
 
