@@ -5,6 +5,8 @@ use std::collections::HashMap;
 pub type Features = Vec<[usize; 7]>;
 struct Tensor {
     v: Vec<f32>,
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    packed: bool,
     rows: usize,
     k: usize,
 }
@@ -141,10 +143,24 @@ impl Model {
                     }
                 }
             }
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            let packed = rows.is_multiple_of(8)
+                && shape.len() >= 2
+                && shape[1] >= 64
+                // Embeddings are indexed directly, even if a future vocabulary
+                // happens to contain a multiple of eight entries.
+                && !matches!(key, "text.phoneme.weight" | "text.stress.weight" | "text.style.weight");
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            if packed {
+                let k = v.len() / rows;
+                crate::neon::pack(&mut v, k);
+            }
             weights.insert(
                 key.to_string(),
                 Tensor {
                     v,
+                    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                    packed,
                     rows,
                     k: *shape.get(2).unwrap_or(&1),
                 },
@@ -215,6 +231,12 @@ impl Model {
                 }
                 &buf
             };
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            if w.packed {
+                assert_eq!(b.len(), n);
+                crate::neon::project(a, stride, &w.v, &mut y, b);
+                return self.check(key, y);
+            }
             // SAFETY: a holds m windows of width k, w is n×k and y is a separate m×n buffer.
             unsafe {
                 matrixmultiply::sgemm(

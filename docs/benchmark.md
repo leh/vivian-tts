@@ -8,6 +8,46 @@ in the extracted package to compare one and two threads on the device.
 server for each setting, warms it up and compares the complete PCM streams.
 It measures from sending each request through receipt of audio-stop.
 
+### ARM64 NEON projections
+
+We compared the NEON kernel with `e6c8466` in an ARM64 Linux container
+on an Apple M3 Pro with a two-CPU quota and 512 MiB of memory. Both builds
+use NEON. The new implementation rearranges eligible weight matrices once
+when loading the voice. It computes eight frames and eight output channels
+at a time and adds the bias before writing each tile. The input panel holds
+at most 28 KiB for the current model. A 12-frame variant slowed short
+requests, and packing all input frames increased mixed workload latency.
+
+The table reports the median of five run statistics in milliseconds, with
+alternating build order, one warm-up and 30 requests per run. Both servers
+used `--kerne 2`. Timings cover the complete Wyoming response.
+
+| Workload | Previous median | NEON median | Previous P95 | NEON P95 |
+| --- | ---: | ---: | ---: | ---: |
+| Time announcement | 5.97 | 5.38 | 7.27 | 6.86 |
+| Time and battery level | 11.16 | 10.98 | 13.12 | 12.90 |
+| Eight mixed lengths | 39.20 | 37.44 | 43.05 | 40.16 |
+| Long single sentence | 15.78 | 15.45 | 17.22 | 17.22 |
+
+In three additional rounds with one thread, median latency went from
+8.01 to 7.78 ms for time announcements and from 24.71 to 24.07 ms for
+long sentences. A separate native M3 Pro test of eight matrix shapes
+(31 to 240 frames) measured 6–25% less time for projection and bias alone,
+excluding model loading.
+
+Host load varied substantially, especially for short requests. Small
+timing differences may be noise. The mixed workload used 2.07 CPU seconds
+per 30 requests, down from 2.19, while median peak RSS rose from 30.8 to
+32.4 MiB. No Raspberry Pi hardware was available for timing.
+
+The ARM64 test compares the projection including bias with `matrixmultiply`
+for 56 shapes and strides. It covers partial tiles, overlapping windows and
+the 256-element accumulation boundary. Recheck this boundary when updating
+the dependency. The previous single-thread server and the new two-thread
+server produced identical PCM for all 1,249 inputs described below.
+The packaged binary also passed the Cortex-A72 and Cortex-A76 emulation
+checks.
+
 ### ARM64 Linux validation on an Apple M3 Pro
 
 These numbers describe a Linux container running on Apple silicon. Raspberry
