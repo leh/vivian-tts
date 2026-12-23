@@ -1,0 +1,305 @@
+// Port of the Paradee spectral synthesizer by Sahil Mahendrakar (Apache-2.0).
+use anyhow::{ensure, Result};
+use realfft::{num_complex::Complex32 as C, RealFftPlanner};
+use std::f32::consts::PI;
+
+fn noise(n: usize, seed: usize) -> Vec<f32> {
+    let bank = include_bytes!("../assets/noise.bin");
+    let mut x = Vec::with_capacity(n);
+    if seed <= 20 {
+        let start = (seed - 19) * 384000;
+        x.extend(
+            bank[start..start + 4 * n.min(96000)]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|p| f32::from_le_bytes(*p)),
+        );
+    }
+    let mut state = seed as u64;
+    let mut uniform = || {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ((state >> 40) as f32 + 1.) / 16777216.
+    };
+    while x.len() < n {
+        let r = (-2. * uniform().ln()).sqrt();
+        let (s, c) = (2. * PI * uniform()).sin_cos();
+        x.push(r * c);
+        x.push(r * s)
+    }
+    x.truncate(n);
+    x
+}
+
+struct Window {
+    n: usize,
+    hop: usize,
+    win: Vec<f32>,
+    map: Vec<(usize, f32)>,
+    fft: std::sync::Arc<dyn realfft::RealToComplex<f32>>,
+    inv: std::sync::Arc<dyn realfft::ComplexToReal<f32>>,
+}
+impl Window {
+    fn new(n: usize, hop: usize, bands: usize) -> Self {
+        let mut p = RealFftPlanner::new();
+        let win = (0..n)
+            .map(|i| (0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos()) as f32)
+            .collect();
+        let map = (0..=n / 2)
+            .map(|i| {
+                let a = (24000. * i as f32 / n as f32 / 700.).ln_1p() / (12000f32 / 700.).ln_1p()
+                    * (bands - 1) as f32;
+                let j = (a as usize).min(bands - 2);
+                (j, a - j as f32)
+            })
+            .collect();
+        Self {
+            n,
+            hop,
+            win,
+            map,
+            fft: p.plan_fft_forward(n),
+            inv: p.plan_fft_inverse(n),
+        }
+    }
+    fn overlap(&self, signals: &[Vec<f32>], out: &mut [f32], coef: &[f32], f0: &[f32]) {
+        let Self {
+            n,
+            hop,
+            win,
+            map,
+            fft,
+            inv,
+        } = self;
+        let (n, hop) = (*n, *hop);
+        let mut frame = vec![0.; n];
+        let mut scratch = vec![C::default(); fft.get_scratch_len().max(inv.get_scratch_len())];
+        let mut spec = vec![vec![C::default(); n / 2 + 1]; signals.len()];
+        let len = out.len();
+        let burst = n == 150;
+        let stride = if burst { 24 } else { 641 };
+        assert_eq!(coef.len(), stride * (len / hop));
+        let mut weights = vec![0.; len];
+        for r in 0..=len / hop {
+            let center = r * hop;
+            let lo = center.saturating_sub(n / 2);
+            let hi = len.min(center + n / 2);
+            let voiced = !burst && f0[lo / 300..hi.div_ceil(300)].iter().any(|&v| v > 10.);
+            for (x, z) in signals
+                .iter()
+                .zip(&mut spec)
+                .take(if voiced { 6 } else { 1 })
+            {
+                if center >= n / 2 && center + n / 2 <= len {
+                    for ((a, b), w) in frame.iter_mut().zip(&x[lo..hi]).zip(win) {
+                        *a = b * w;
+                    }
+                } else {
+                    for i in 0..n {
+                        let j = (center + i).abs_diff(n / 2);
+                        frame[i] = x[if j >= len { 2 * len - 2 - j } else { j }] * win[i];
+                    }
+                }
+                fft.process_with_scratch(&mut frame, z, &mut scratch)
+                    .unwrap();
+            }
+            let start = r.min(len / hop - 1) * stride;
+            let row = &coef[start..start + stride];
+            let (base, extra) = spec.split_first_mut().unwrap();
+            let freq = f0[(r / 2).min(f0.len() - 1)].max(60.);
+            let step = if voiced {
+                PI * 40. / freq * row[640].tanh()
+            } else {
+                0.
+            };
+            let turn = C::from_polar(1., step);
+            let mut rot = C::new(1., 0.);
+            for (i, (&(j, t), y)) in map.iter().zip(base.iter_mut()).enumerate() {
+                let g = |k: usize| {
+                    let a = j + 80 * k;
+                    row[a] * (1. - t) + row[a + 1] * t
+                };
+                let gain = g(if burst { 0 } else { 3 }).min(6.).exp();
+                if voiced {
+                    for (k, signal) in extra.iter().take(4).enumerate() {
+                        *y += signal[i] * g(4 + k)
+                    }
+                    let u = C::new(g(1), g(2));
+
+                    *y = *y * gain
+                        + extra[4][i] * g(0).min(6.).exp() * (u / u.norm().max(1e-4)) * rot;
+                    rot *= turn;
+                } else {
+                    *y *= gain;
+                }
+            }
+            base[0].im = 0.;
+            base[n / 2].im = 0.;
+            inv.process_with_scratch(base, &mut frame, &mut scratch)
+                .unwrap();
+            for j in lo..hi {
+                let i = j + n / 2 - center;
+                out[j] += frame[i] * win[i];
+                weights[j] += win[i] * win[i];
+            }
+        }
+        for (y, w) in out.iter_mut().zip(weights) {
+            *y /= w * n as f32;
+        }
+    }
+}
+pub struct Synth {
+    main: Window,
+    burst: Window,
+}
+impl Synth {
+    pub fn new() -> Self {
+        Self {
+            main: Window::new(600, 150, 80),
+            burst: Window::new(150, 75, 24),
+        }
+    }
+    pub fn render(&self, f: &[f32], o: &[f32], b: &[f32], seed: usize) -> Vec<f32> {
+        let n = f.len() * 300;
+        let mut x = vec![noise(n, seed)];
+        x.extend((0..5).map(|_| vec![0.; n]));
+        let mut cycles = 0f64;
+        let starts: Vec<_> = f
+            .iter()
+            .map(|&v| {
+                cycles += v as f64 / 80.;
+                cycles.fract() as f32
+            })
+            .collect();
+        for (r, &v) in f.iter().enumerate() {
+            if v <= 10. {
+                continue;
+            }
+            let k = ((11000. / v).ceil() - 1.).min(64.);
+            for j in r * 300..r * 300 + 300 {
+                let p = (j as f32 + 0.5) / 300. - 0.5;
+                let i = p as usize;
+                let cyc = starts[i]
+                    + (p - i as f32).max(0.) * (f.get(i + 1).copied().unwrap_or_default() / 80.);
+                let a = PI * (cyc - cyc.round_ties_even());
+                let den = a.sin();
+                if den != 0. {
+                    x[5][j] = (k * a).sin() * ((k + 1.) * a).sin() / den * 0.1;
+                }
+                let (s, c) = (2. * PI * cyc).sin_cos();
+                let noise = x[0][j];
+                x[1][j] = noise * c;
+                x[2][j] = noise * s;
+                x[3][j] = noise * (c * c - s * s);
+                x[4][j] = noise * (2. * s * c);
+            }
+        }
+        let mut y = vec![0.; n];
+        self.main.overlap(&x, &mut y, o, f);
+        x.truncate(1);
+        x[0].reverse();
+        let mut burst = vec![0.; n];
+        self.burst.overlap(&x, &mut burst, b, f);
+        for (a, z) in y.iter_mut().zip(burst) {
+            *a += z;
+        }
+        y
+    }
+}
+
+// K-weighting with two biquads, followed by absolute and relative gating.
+pub fn pcm(mut x: Vec<f32>) -> Result<Vec<i16>> {
+    x.resize(x.len() + 5700, 0.);
+    x.rotate_right(1800);
+    let mut peak = 0f32;
+    let (mut a, mut b, mut c, mut d) = (0., 0., 0., 0.);
+    let mut sums = Vec::new();
+    for block in x.chunks(2400) {
+        let mut sum = 0.;
+        for &v in block {
+            peak = peak.max(v.abs());
+            let v = v as f64;
+            let y = 1.4882072262438641 * v + a;
+            a = -2.2484806333108724 * v + 1.3917702523418953 * y + b;
+            b = 0.9061921336117813 * v - 0.5376889788866684 * y;
+            let z = 0.9901252808218954 * y;
+            let w = z + c;
+            c = -2. * z + 1.9802015643872017 * w + d;
+            d = z - 0.9802995589003801 * w;
+            sum += w * w;
+        }
+        sums.push(sum);
+    }
+    ensure!(
+        peak > 0. && sums.iter().all(|s| s.is_finite()),
+        "Ungültiges Audio"
+    );
+    let count = ((x.len() as f64 / 2400.).round_ties_even() as usize)
+        .saturating_sub(3)
+        .max(1);
+    sums.resize(count + 3, 0.);
+    let energy: Vec<f64> = sums
+        .windows(4)
+        .map(|s| s.iter().sum::<f64>() / 9600.)
+        .filter(|&v| v > 10f64.powf(-6.9309))
+        .collect();
+    ensure!(!energy.is_empty(), "Kein Sprachsignal");
+    let gate = energy.iter().sum::<f64>() * 0.1 / energy.len() as f64;
+    let (sum, n) = energy
+        .iter()
+        .filter(|&&e| e > gate)
+        .fold((0., 0.), |(s, n), v| (s + v, n + 1.));
+    let gain = ((10f64.powf(-2.0309) * n / sum).sqrt() as f32).min(0.89 / peak);
+    Ok(x.into_iter()
+        .map(|v| (v * gain * 32767.).round_ties_even() as i16)
+        .collect())
+}
+#[cfg(test)]
+pub fn vector(mode: usize, key: &str) -> Vec<f32> {
+    std::fs::read(format!("target/vectors/{mode}-{key}"))
+        .unwrap()
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|p| f32::from_le_bytes(*p))
+        .collect()
+}
+#[cfg(test)]
+pub fn compare(mode: usize, key: &str, x: &[f32], limit: f64) {
+    let y = vector(mode, key);
+    assert_eq!(x.len(), y.len());
+    let power = |a: f32| (a as f64).powi(2);
+    let snr = 10.
+        * (y.iter().map(|&a| power(a)).sum::<f64>()
+            / x.iter().zip(y).map(|(a, b)| power(a - b)).sum::<f64>())
+        .log10();
+    eprintln!("{key} {snr:.2} dB");
+    assert!(snr > limit);
+}
+#[test]
+#[ignore = "tools/export.py"]
+fn spectrum() {
+    let synth = Synth::new();
+    for m in 0..2 {
+        let f = vector(m, "f0");
+        let o = vector(m, "kopf.out");
+        let b = vector(m, "kopf.out_b");
+        let start = std::time::Instant::now();
+        let x = synth.render(&f, &o, &b, 19);
+        eprintln!("{} s in {:?}", x.len() as f32 / 24000., start.elapsed());
+        compare(m, "audio", &x, 60.);
+        pcm(x).unwrap();
+    }
+}
+
+#[test]
+fn output_limits() {
+    assert!(pcm(Vec::new()).is_err());
+    assert!(pcm(vec![0.; 24000]).is_err());
+    assert!(pcm(vec![f32::NAN; 24000]).is_err());
+    let mut x = vec![0.; 24000];
+    x[12000] = 1.;
+    let samples = pcm(x).unwrap();
+    assert_eq!(samples.len(), 24000 + 1800 + 3900);
+    assert_eq!(samples[12000 + 1800], (0.89_f32 * 32767.).round() as i16);
+}

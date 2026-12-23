@@ -1,0 +1,24 @@
+[package]
+name = "vivian"
+version = "1.0.0"
+edition = "2021"
+description = "Offline German text-to-speech for Home Assistant with WAV output and a Wyoming server"
+license = "GPL-3.0-or-later"
+readme = "README.md"
+keywords = ["tts", "wyoming", "home-assistant", "german", "speech"]
+categories = ["command-line-utilities", "multimedia::audio"]
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+hound = "3.5"
+libloading = "0.8"
+matrixmultiply = "0.3"
+realfft = "3"
+regex = "1"
+serde_json = "1"
+unicode-normalization = "0.1"
+
+[profile.release]
+strip = true

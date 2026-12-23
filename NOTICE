@@ -1,0 +1,43 @@
+Vivian – offline German text-to-speech for Home Assistant
+Copyright 2026 Vivian contributors
+
+Vivian's original code, tools and documentation are distributed under the
+GNU General Public License, version 3 or any later version (GPL-3.0-or-later).
+See LICENSE for the full text. This program comes without any warranty.
+
+Model and data
+--------------
+Vivian's own model and language data in assets/, the quantized NPZ, the
+transcript lists and the audio samples in examples/ are distributed under
+the Apache License 2.0. See LICENSE-Paradee for the full text.
+
+Paradee, SourceFilterHead2 and associated weights
+Sahil Mahendrakar, Apache License 2.0
+https://github.com/sahilmahendrakar/paradee/tree/2de547e45da92840a636c499eb0782e988be1e47
+https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.2/tree/ed2934d4df8a4fd891e29584c5e1104649409765
+
+Vivian uses the audio head from Paradee. The weights were quantized and
+reordered for Vivian. Synthesis was ported to Rust through a NumPy
+implementation. Changes include analytical harmonic summation, convolutions,
+windowing, phase rotation and noise excitation. The German acoustic network
+and adapter were trained for Vivian.
+
+trainer/head.py is adapted from Paradee's training/scripts/vhead.py under
+Apache-2.0. It retains SourceFilterHead2 and its helpers. The decoder trunk,
+the earlier head, diagnostic tensors and upstream training code were removed.
+The training scripts use a frozen copy of this head.
+
+Qwen3-TTS provided synthetic speech for training. The Qwen models and
+training recordings are outside this distribution.
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice
+Inspired by mesm-tts, https://github.com/mesmertech/mesm-tts
+
+External components
+-------------------
+Vivian loads eSpeak NG (GPL-3.0-or-later) as a separately installed
+library for phonetic transcription. https://github.com/espeak-ng/espeak-ng
+Rust dependencies retain their respective licenses. The Linux package
+includes their license texts in LIZENZEN.txt. The accompanying source archive
+contains the Rust sources, model assets, build scripts, Python trainer and
+Cargo dependencies. Python training dependencies are installed separately.

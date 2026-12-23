@@ -1,0 +1,83 @@
+# Install Vivian for Home Assistant
+
+Vivian turns German messages into speech on the CPU. The Linux package includes the executable with its embedded voice model, a smoke test and license texts. It requires an x86-64 Linux host with glibc 2.28 or later and eSpeak NG with German language data. By default, the server listens only on the local loopback interface.
+
+## Verify and unpack the package
+
+Download the Linux archive and its matching `.sha256` file from the same release or CI artifact. Unzip the outer download first if it contains both files. Open a terminal in the download directory.
+
+These commands use version 1.0.0 on Debian or Ubuntu. Use a fresh directory to keep earlier installations intact.
+
+```sh
+sha256sum -c Vivian-1.0.0-Linux-x86_64.tar.gz.sha256
+sudo apt install libespeak-ng1 espeak-ng-data
+mkdir vivian-1.0.0
+tar -xzf Vivian-1.0.0-Linux-x86_64.tar.gz -C vivian-1.0.0
+cd vivian-1.0.0/Vivian
+./vivian --version
+sh pruefen.sh
+```
+
+The smoke test checks both styles, segment order and overwrite protection. It creates temporary WAV files without playing them. Run Vivian as an ordinary user. The package does not install a background service.
+
+## Generate a WAV file
+
+```sh
+./vivian -o morning.wav 'Es ist 06:42 Uhr. Draußen sind es −3,5 °C.'
+./vivian --hauch -o night.wav 'Soll ich das Licht im Flur ausschalten?'
+./vivian -o temperature.wav -- '-3 °C'
+```
+
+The output is 24 kHz, 16-bit mono PCM. Each output path must be a new `.wav` file. Use `--` before input that starts with a minus sign.
+
+The command-line options retain their German names. `-o` or `--ausgabe` selects the output file, `--hauch` selects the breathier style and `--kerne 2` processes two segments in parallel.
+
+Short sentences work best. Spell out ambiguous abbreviations and large numbers when necessary. Vivian handles up to six digits before the decimal separator and four after it. Use German date and time formats such as `22.12.2026` and `07:15 Uhr`.
+
+## Start the Wyoming server
+
+If Vivian and Home Assistant share a network namespace, use the default address `127.0.0.1` and port `10201`.
+
+```sh
+./vivian --server --kerne 2
+```
+
+When Home Assistant runs on another machine or in a separate container, its loopback address points back to itself. Bind Vivian to a reachable address on the **Vivian host**. Replace the example address with your own.
+
+```sh
+./vivian --server --host 192.168.1.42 --port 10201 --kerne 2
+```
+
+Keep the terminal open. Press Ctrl+C to stop the server. Wyoming connections to Vivian use plain TCP without authentication or TLS. Restrict access to Home Assistant on a trusted network and keep this port off the public internet.
+
+## Play a message in Home Assistant
+
+1. Open **Settings → Devices & services → Add integration** and choose [Wyoming Protocol](https://www.home-assistant.io/integrations/wyoming/). Enter the address and port you chose.
+2. Find the new TTS entity and the target media player. Substitute both entity IDs in the example below.
+3. Open **Developer tools → Actions** and run [tts.speak](https://www.home-assistant.io/integrations/tts/). This plays the message on the selected speaker.
+
+```yaml
+action: tts.speak
+target:
+  entity_id: tts.vivian
+data:
+  media_player_entity_id: media_player.bedroom
+  message: "Das Fenster im Bad ist noch offen."
+  language: de_DE
+  options:
+    voice: de_DE-vivian-hauch
+```
+
+The example says “The bathroom window is still open.” For the default Alltag style, omit `options` or set the voice to `de_DE-vivian-alltag`. Hauch retains some audible pitch. Both styles target −21 LUFS with a peak limit of 0.89.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Vivian cannot load eSpeak NG | Install `libespeak-ng.so.1` and the German data. For a custom installation, set `VIVIAN_ESPEAK` to the absolute library path and `VIVIAN_DATA` to the `espeak-ng-data` directory. |
+| Connection refused | Compare the address in the startup message with the host and port configured in Home Assistant. Check the network namespace and firewall. |
+| Message rejected | Use plain German text without SSML. Limits are 1,200 input characters, 2,400 after expansion, 32 segments and 250 phonetic tokens per segment. Very long words can prevent splitting. |
+| Unexpected pronunciation | Try spelling the word out. The installed version of eSpeak NG can affect pronunciation. |
+| Slow response | The default is one synthesis thread. With `--kerne 2`, two segments can run concurrently. A single segment always uses one synthesis thread. |
+
+The server accepts up to 16 simultaneous connections and synthesizes one request at a time. Once the full message is ready, it sends audio in chunks of at most 100 ms. Longer messages use more memory. Run `./vivian --help` to see all options.

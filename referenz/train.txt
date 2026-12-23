@@ -1,0 +1,1220 @@
+Die Lampe am Fenster ist aus.
+Soll ich das Licht im Treppenhaus anlassen?
+Es ist Viertel nach neun.
+Die Wäsche ist jetzt trocken.
+Im Gästezimmer steht ein Fenster auf.
+Der Reis braucht noch sieben Minuten.
+Ich habe das Licht über dem Tisch gedimmt.
+Heute Morgen ist es draußen neblig.
+Im Bad sind es zweiundzwanzig Grad.
+Der Akku wird gerade geladen.
+Möchtest du das Lied noch einmal hören?
+Die Haustür ist von innen verriegelt.
+Die Stehlampe ist jetzt an.
+Ich dimme das Licht auf vierzig Prozent.
+Über der Arbeitsplatte ist es noch hell.
+Alle Lampen im Erdgeschoss sind aus.
+Das Nachtlicht bleibt bis morgen an.
+Welche Leuchte soll ich einschalten?
+Die Beleuchtung am Eingang ist aktiviert.
+Im Dachgeschoss brennt noch Licht.
+Soll ich die Helligkeit erhöhen?
+Ich schalte das Licht am Bett aus.
+Die Lampe neben dem Schrank ist an.
+Die Lichterkette geht um zehn Uhr aus.
+Jemand steht vor der Haustür.
+Dein Schlüssel steckt noch im Schloss.
+Die Tür zur Garage ist zu.
+Ich konnte die Haustür nicht abschließen.
+Die Balkontür ist angelehnt.
+Der Lieferdienst hat geklingelt.
+An der Tür ist niemand mehr.
+Soll ich die Gegensprechanlage einschalten?
+Der Hintereingang ist abgeschlossen.
+Das Gartentor ist seit gestern offen.
+Die Tür im Keller ist wieder zu.
+Alle Türen sind verriegelt.
+Das Fenster über der Spüle ist offen.
+Beide Dachfenster sind geschlossen.
+Das kleine Fenster ist gekippt.
+Im Kinderzimmer kannst du jetzt lüften.
+Welches Fenster meinst du genau?
+Ich habe das Dachfenster zugemacht.
+Mach bitte das Fenster in der Küche zu.
+Im ersten Stock ist alles geschlossen.
+Das Fenster zur Straße steht weit auf.
+Seit einer halben Stunde wird gelüftet.
+Draußen ist es kühler als drinnen.
+Noch zwei Fenster sind offen.
+Ich stelle die Heizung etwas höher.
+Die Heizung im Bad ist an.
+Wie warm soll es im Flur sein?
+Der Heizkörper am Fenster ist kalt.
+Das Thermostat reagiert gerade nicht.
+Soll ich die Temperatur so lassen?
+Die Fußbodenheizung läuft seit sechs Uhr.
+Das Wohnzimmer wird langsam wärmer.
+Ich drehe die Heizung wieder runter.
+Das Wasser ist jetzt warm genug.
+Die gewünschte Temperatur ist erreicht.
+Im Schlafzimmer bleibt die Heizung aus.
+Am Boden sind es achtzehn Grad.
+Wir haben gerade minus drei Grad.
+Die Luftfeuchtigkeit liegt bei sechzig Prozent.
+Im Keller sind es vierzehn Grad.
+Die Temperatur steigt auf zwanzig Grad.
+Heute sind es fünf Grad mehr als gestern.
+Das Thermometer zeigt null Grad an.
+Im Schatten sind es fünfundzwanzig Grad.
+Es ist noch ein bisschen zu warm.
+Die Luft ist ziemlich feucht.
+Die Raumtemperatur bleibt gleich.
+Auf der Terrasse sind es zwölf Komma fünf Grad.
+Der Regen lässt langsam nach.
+Heute Nachmittag kann es schneien.
+In der Nacht gibt es leichten Frost.
+Die Sonne scheint bis zum Abend.
+Morgen früh wird es windig.
+Von Westen ziehen Wolken auf.
+Für später ist ein Gewitter angesagt.
+Nimm am besten einen Schirm mit.
+Die Straßen sind noch nass.
+Am Wochenende soll es wärmer werden.
+Heute geht die Sonne früher unter.
+Es regnet seit einer Stunde.
+Es ist jetzt kurz vor acht.
+Dein Wecker ist auf halb sechs gestellt.
+Der nächste Alarm ist morgen früh.
+Soll ich dich in zehn Minuten wecken?
+Du kannst noch ein bisschen schlafen.
+Die Uhr im Flur geht vor.
+Ich wecke dich um sieben Uhr dreißig.
+Jetzt ist es genau zwölf Uhr.
+Der Wecker für Sonntag ist aus.
+Wann möchtest du geweckt werden?
+Es ist fünf nach vier.
+Ich habe den Alarm verschoben.
+Die Zeit ist um.
+Dein Timer läuft noch fünf Minuten.
+Ich stelle den Timer auf zwanzig Minuten.
+Du hast gerade keinen Timer laufen.
+Noch dreißig Sekunden.
+Ich habe die Stoppuhr angehalten.
+Der zweite Timer läuft weiter.
+Soll ich die Zeit verlängern?
+Es bleibt noch eine Minute.
+Der Timer in der Küche ist fertig.
+Die Hälfte der Zeit ist vorbei.
+Der Countdown läuft.
+Der Ofen ist jetzt heiß genug.
+Das Wasser kocht schon.
+Dein Brot ist fertig gebacken.
+Der Kühlschrank steht noch auf.
+Die Kaffeemaschine heizt gerade auf.
+Die Platte hinten links ist aus.
+Der Geschirrspüler braucht noch eine Stunde.
+Die Dunstabzugshaube läuft auf Stufe zwei.
+Möchtest du noch einen Kaffee?
+Der Kuchen muss noch kurz abkühlen.
+Für heute ist nichts mehr geplant.
+Ich habe die Einkaufsliste ergänzt.
+Die Maschine schleudert gerade.
+Das Programm ist zu Ende.
+Der Trockner ist noch nicht fertig.
+Bitte leere den Wasserbehälter.
+Der Waschgang dauert noch eine halbe Stunde.
+Deine Wäsche hängt auf dem Balkon.
+Der Staubsauger fährt zurück zur Station.
+Die Reinigung im Flur ist fertig.
+Der Behälter ist voll.
+Heute ist die Küche dran.
+Soll ich auch unter dem Tisch saugen?
+Die Bürste muss gereinigt werden.
+Ich stelle die Musik ein wenig lauter.
+Das Radio im Bad ist aus.
+Die Wiedergabe startet gleich.
+Soll ich die Musik anhalten?
+Der Ton ist wieder an.
+Im ganzen Haus läuft jetzt Musik.
+Der Lautsprecher ist nicht verbunden.
+Welchen Sender möchtest du hören?
+Ich spiele das nächste Lied.
+Der Fernseher ist stummgeschaltet.
+Ich habe die Lautstärke halbiert.
+Das Hörbuch geht gleich weiter.
+Der Speicher ist zur Hälfte voll.
+Das Dach liefert gerade mehr Strom als wir brauchen.
+Die Steckdose am Sofa ist an.
+Der Stromverbrauch ist heute niedriger als gestern.
+Die Batterie in der Klingel ist leer.
+Das Auto lädt seit einer Stunde.
+Das Ladekabel ist angeschlossen.
+Der Ladevorgang ist abgeschlossen.
+Die Solaranlage liefert gerade keinen Strom.
+Das Ladegerät ist aus.
+Noch achtzig Prozent.
+Der Strom ist wieder da.
+Ich habe dich nicht ganz verstanden.
+Das hat geklappt.
+Kannst du das bitte wiederholen?
+Ich versuche es noch einmal.
+Das ist bereits eingeschaltet.
+Meinst du oben oder unten?
+Ich kümmere mich darum.
+Das kann einen Moment dauern.
+Für welchen Raum soll das gelten?
+Dazu habe ich keine Informationen.
+Ja, das geht.
+Ich habe die Einstellung gespeichert.
+Die Pfanne ist jetzt heiß.
+Der Pfeffer steht im Schrank.
+Soll ich noch Pfirsiche auf die Liste setzen?
+Die Pflaumen liegen neben der Schale.
+Der Topf steht noch auf dem Herd.
+Ich habe Öl und Essig hinzugefügt.
+Die Garage ist wieder offen.
+Der Staubsauger steht in der Garage.
+Die Jacke hängt im Flur.
+Der Lüfter läuft auf der höchsten Stufe.
+Morgen wird der Müll abgeholt.
+Das Bügeleisen ist ausgeschaltet.
+Für Berlin rechne ich ab acht Uhr siebzehn mit kräftigem Regen.
+Der Ofen schaltet sich um elf Uhr dreiundfünfzig automatisch ab.
+Soll ich für Freitag auch noch Mehl dazuschreiben?
+Es ist halb neun, draußen sind es achtundzwanzig Grad.
+Bei der Lampe im ersten Stock lässt sich nur die Helligkeit ändern.
+Seit heute Morgen ist die Heizung in der Werkstatt ausgeschaltet.
+Der letzte Spülgang hat dreiundvierzig Minuten gedauert.
+Für das Abendessen fehlen noch Haferflocken und Mineralwasser.
+Die Luftfeuchtigkeit im Badezimmer liegt jetzt wieder bei sechzig Prozent.
+Das Funknetz im Esszimmer ist gerade ziemlich schwach.
+Du kannst die Kartoffeln jetzt aus dem Ofen nehmen.
+Am Freitag geht die Sonne schon um acht Uhr sechsundvierzig auf.
+Bei zweihundert Grad braucht der Ofen etwas länger zum Vorheizen.
+Soll ich im Arbeitszimmer noch einmal saugen lassen?
+Die neue Version steht ab Sonntag zum Herunterladen bereit.
+Soll ich im Keller noch einmal saugen lassen?
+Das Licht an der Kellertreppe geht nach zwei Minuten von selbst aus.
+Der Kühlschrank war für acht Sekunden offen.
+Im Gefrierfach sind es jetzt minus siebzehn Grad.
+Ich konnte das Gerät in der Garage auch beim zweiten Versuch nicht erreichen.
+Der Luftdruck ist seit zwei Uhr leicht gesunken.
+Um einundzwanzig Uhr sechzehn hat jemand an der Wohnungstür geklingelt.
+Soll ich Gitarrenmusik für einundfünfzig Minuten abspielen?
+Ich lasse das Radio noch fünfundfünfzig Minuten laufen.
+Um Viertel vor drei beginnt in Zwickau die Dämmerung.
+Die Luft in der Küche ist ziemlich feucht, du könntest kurz das Fenster öffnen.
+Im Kühlschrank steht noch eine offene Flasche mit Apfelsaft.
+Im Hauswirtschaftsraum steht noch ein Korb mit frisch gewaschener Wäsche.
+Die Temperatur im Erdgeschoss ist seit heute Morgen um drei Grad gefallen.
+Die Temperatur in der großen Küche ist seit heute Morgen um sechs Grad gefallen.
+Nach dem Gewitter gestern ist die Luft in Flensburg deutlich frischer.
+Der kurze Timer läuft nur noch vier Sekunden.
+Soll ich den täglichen Alarm auf neunzehn Uhr zweiundfünfzig ändern?
+Ab zweiundzwanzig Uhr bleibt im Büro nur das kleine Licht an.
+Der Filter wurde am Dienstag gewechselt.
+Brauchst du noch Schokolade oder lieber Weißbrot?
+Der nächste Neustart ist für Sonntag um neunzehn Uhr siebenunddreißig geplant.
+Die Nachttischlampe bleibt noch sechsundvierzig Minuten an.
+Seit halb neun ist die Klappe am Gefrierfach nicht richtig zu.
+Ich konnte das Gerät im Büro auch beim zweiten Versuch nicht erreichen.
+Der Lautsprecher im Dachgeschoss ist gerade mit deinem Handy verbunden.
+Hast du Milch schon auf die Liste geschrieben?
+Bei der Lampe in der Garage lässt sich nur die Helligkeit ändern.
+Seit gestern Abend sind drei Liter Regen pro Quadratmeter gefallen.
+Es zieht im Hobbyraum ein bisschen, das Fenster steht auf Kipp.
+Der Filter wurde am Sonntag gewechselt.
+Für morgen habe ich Waschpulver vorgemerkt.
+Die Wäsche ist in ungefähr sechsunddreißig Minuten trocken.
+Das Wasser kocht schon seit drei Minuten.
+Die Temperatur im Wintergarten ist seit heute Morgen um drei Grad gefallen.
+Die Sichtweite beträgt heute Morgen nur etwa vierhundert Meter.
+Heute wird es in Karlsruhe höchstens vierzehn Grad warm.
+Ich habe das Rezept für den Pflaumenkuchen gefunden.
+Die Kaffeemaschine ist am Freitag ab zwölf Uhr elf betriebsbereit.
+Ich habe das Licht über der Spüle wieder eingeschaltet.
+Ich kann die Helligkeit links vom Bett in kleinen Schritten verändern.
+Ein Fenster in der großen Küche ist noch offen, die anderen sind geschlossen.
+Der Rauchmelder im Treppenhaus meldet einen niedrigen Batteriestand.
+Am Samstag bleibt es rund um Kiel voraussichtlich trocken.
+Im Gefrierfach sind es jetzt minus einundzwanzig Grad.
+Der Backofen braucht noch eine Weile, bis er heiß genug ist.
+Die Regenwahrscheinlichkeit in Bochum liegt bis Mittag bei einundsechzig Prozent.
+Ich habe die Dauer von drei auf einunddreißig Minuten geändert.
+Sobald das Wasser kocht, kannst du die Nudeln in den Topf geben.
+Es ist siebzehn Uhr siebenundfünfzig, draußen sind es vier Grad.
+Für Augsburg rechne ich ab dreizehn Uhr achtzehn mit kräftigem Regen.
+Der zweite Wecker klingelt am Dienstag um siebzehn Uhr dreißig.
+Für Donnerstag ist in Lüneburg leichter Nieselregen angesagt.
+In Würzburg sind es zurzeit zehn Grad, gegen Abend wird es etwas kühler.
+Die Lampe hinter dem Sofa hat sich um vierzehn Uhr sechsundfünfzig von selbst eingeschaltet.
+Der Wecker für Donnerstag ist auf achtzehn Uhr achtundfünfzig gestellt.
+Der Himmel über Görlitz ist heute fast wolkenlos.
+Die Lichterkette beim Schuhregal geht an, sobald es dunkel wird.
+Ich habe zuletzt am Sonntag eine Sicherungskopie erstellt.
+Vor der Haustür wurden fünf Pakete abgelegt.
+Soll ich die Nachricht auch im Flur vorlesen?
+Ich stelle für das Ofengemüse einen zweiten Timer auf siebenundzwanzig Minuten.
+Um einundzwanzig Uhr sechsunddreißig schaltet das Haus automatisch in den Nachtmodus.
+Der Wecker für Samstag ist auf halb neun gestellt.
+Die Verbindung im Büro funktioniert jetzt wieder.
+An der Steckdose über der Arbeitsplatte ist gerade kein Gerät angeschlossen.
+Der Ladezustand deines Fahrrads liegt bei zweiundachtzig Prozent.
+Soll ich dich erinnern, wenn es im Büro zu warm wird?
+Der Wecker klingelt jetzt jeden Werktag zur gleichen Zeit.
+Seit fünf Uhr dreiunddreißig ist im Büro kein Licht mehr an.
+Die Wohlfühltemperatur liegt im Badezimmer bei siebzehn Grad.
+Das Fenster im Wintergarten ist schon seit zehn Minuten gekippt.
+Ich erinnere dich am Dienstag an Batterien.
+Bei acht Grad ist heute in Bochum kaum Wind zu spüren.
+Der Backofen ist auf zweihundertzehn Grad vorgeheizt.
+Möchtest du am Mittwoch noch einmal daran erinnert werden?
+Der Lautsprecher oben im Bad ist gerade mit deinem Handy verbunden.
+In den letzten sechs Stunden gab es keine Störungen.
+Soll ich im Hobbyraum noch einmal saugen lassen?
+Die neue Version steht ab Dienstag zum Herunterladen bereit.
+Das Hörbuch geht an der Stelle von Mittwoch weiter.
+Ich habe die Heizung im Arbeitszimmer auf sechzehn Grad gestellt.
+Der Timer für das Baguette läuft noch zwölf Minuten.
+Draußen sind es gerade dreizehn Grad und es weht ein leichter Wind.
+Du hast zuletzt am Sonntag Gitarrenmusik gehört.
+Der Saugroboter ist in fünfundfünfzig Minuten wieder an der Ladestation.
+Die Heizung in der Küche läuft heute mit niedrigerer Temperatur.
+Ich habe Mandeln zusammen mit Erdbeeren eingetragen.
+Heute hat die Anlage auf dem Dach fünf Kilowattstunden erzeugt.
+Welchen der beiden Lautsprecher möchtest du mit dem Fernseher verbinden?
+Soll die Heizung am Donnerstag früher anspringen?
+Ich habe das Licht am Eingang wieder eingeschaltet.
+Auf welchem Lautsprecher soll ich ruhige Musik abspielen?
+Die nächste Nachrichtensendung beginnt um zwanzig Uhr neunundzwanzig.
+Der Luftdruck ist seit acht Uhr leicht gesunken.
+Die Sicherung im Keller ist wieder eingeschaltet.
+Die Leuchte hinter dem Sofa wurde noch nicht eingerichtet.
+Das Licht im Wohnzimmer ist auf weiß eingestellt.
+Stell bitte am Montag die gelbe Tonne vor das Haus.
+Bis fünfzehn Uhr siebenundfünfzig sind es noch genau elf Minuten.
+Ich habe für Montag drei Erinnerungen gespeichert.
+Die Backzeit für die Pizza ist gerade abgelaufen.
+Die Heizung hat sich heute schon fünf Mal eingeschaltet.
+Soll ich für Samstag auch noch Zahnpasta dazuschreiben?
+Möchtest du die Steckdose im ersten Stock wirklich ausschalten?
+Beide Fenster im Gästezimmer sind jetzt fest verschlossen.
+Die Regenwahrscheinlichkeit in Greifswald liegt bis Mittag bei vierunddreißig Prozent.
+Die Temperatur im Hauswirtschaftsraum ist seit heute Morgen um drei Grad gefallen.
+Die Uhr in der Küche zeigt jetzt halb drei an.
+In Potsdam sind es am Donnerstag früh morgens minus fünf Grad.
+Es fehlen noch drei Schrauben für das Regal.
+Heute ist Mittwoch, es ist genau einundzwanzig Uhr vierzig.
+Die Batterie des Sensors im Erdgeschoss hat noch neunundsiebzig Prozent.
+Das Wasser kocht schon seit zwei Minuten.
+Der Wind kommt in Paderborn zurzeit aus Südwesten.
+Der nächste Neustart ist für Samstag um zwanzig Uhr vierunddreißig geplant.
+Das Ladekabel ist seit zehn Uhr vierunddreißig angeschlossen.
+Um dreizehn Uhr vierundzwanzig hat jemand an der Wohnungstür geklingelt.
+In Schwerin sind es zurzeit fünfzehn Grad, gegen Abend wird es etwas kühler.
+Möchtest du das Licht am Schreibtisch für dreiundvierzig Minuten anlassen?
+Soll ich den Ofen für das Hähnchen auf zweihundertdreißig Grad vorheizen?
+Ich kann die Erinnerung am Mittwoch um Viertel vor eins wiederholen.
+Die Kanne reicht noch für vier Tassen Kaffee.
+In Zwickau sind es zurzeit achtzehn Grad, gegen Abend wird es etwas kühler.
+Du kannst den Käsekuchen jetzt aus dem Ofen nehmen.
+Soll ich die Nachricht auch in der Garage vorlesen?
+Ich habe die Musik im ganzen Haus auf die gleiche Lautstärke gestellt.
+Ich kann die Wärmepumpe ab elf Uhr wieder einschalten.
+Der Akku deines Fahrrads hat noch zweiundsiebzig Prozent.
+Ich habe vier verschiedene Geräte mit diesem Namen gefunden.
+Seit acht Uhr sechsundfünfzig ist oben im Bad kein Licht mehr an.
+Das Thermostat im Schlafzimmer lässt sich wieder von Hand einstellen.
+Ich melde mich in vierundfünfzig Minuten noch einmal.
+Das Hörbuch geht an der Stelle von Sonntag weiter.
+Die Aktualisierung ist zu neunundsiebzig Prozent abgeschlossen.
+Ich habe das Licht rechts neben dem Schrank wieder eingeschaltet.
+Die Backzeit für das Hähnchen ist gerade abgelaufen.
+Die nächste Wetterstation steht in Braunschweig.
+Soll ich den Ofen für die Pizza auf einhundertsiebzig Grad vorheizen?
+Die Lampe am Spiegel hat sich um Viertel vor zehn von selbst eingeschaltet.
+Bis zum Sonnenuntergang bleiben noch dreiundfünfzig Minuten.
+Die Temperatur sinkt in der Nacht auf minus elf Grad.
+Dein Tee zieht jetzt seit zwei Minuten.
+Die Backzeit für die Brezeln ist gerade abgelaufen.
+Auf der Einkaufsliste stehen noch Gemüse und Zimt.
+Die Wäsche ist in ungefähr neunzehn Minuten trocken.
+Die kleine Lampe an der Haustür leuchtet jetzt violett.
+Ich habe die Erinnerung für Samstag auf zwanzig Uhr dreiunddreißig gelegt.
+Ich habe die Heizung oben im Bad auf dreiundzwanzig Grad gestellt.
+Die Lüftung bleibt für die nächsten neunundvierzig Minuten ausgeschaltet.
+Der Luftdruck ist seit vier Uhr leicht gesunken.
+Die Lüftung bleibt für die nächsten einundfünfzig Minuten ausgeschaltet.
+Die Tür war zuletzt um neunzehn Uhr einundvierzig geöffnet.
+Die nächste Nachrichtensendung beginnt um fünf Uhr zwölf.
+Auf der Einkaufsliste stehen noch Zahnpasta und Bananen.
+Um zwanzig Uhr fünfzehn schaltet das Haus automatisch in den Nachtmodus.
+Die günstigste Zeit zum Laden beginnt heute um elf Uhr vierundvierzig.
+Ich dimme das Licht hinter dem Sofa in fünfzig Sekunden langsam herunter.
+Das Wasser im Keller ist vor elf Minuten abgestellt worden.
+Ich lasse das Radio noch zweiundvierzig Minuten laufen.
+Möchtest du die verbleibende Zeit um zweiunddreißig Minuten verlängern?
+Ich konnte das Gerät im Hauswirtschaftsraum auch beim zweiten Versuch nicht erreichen.
+Ich stelle für die Plätzchen einen zweiten Timer auf dreiundvierzig Minuten.
+Für morgen habe ich Joghurt vorgemerkt.
+Heute wird es in Bamberg höchstens siebzehn Grad warm.
+Die Leuchte über der Arbeitsplatte wurde noch nicht eingerichtet.
+Die warme Luft aus der Küche zieht gerade in den Flur.
+Soll die Heizung am Freitag früher anspringen?
+Die Luftfeuchtigkeit ist innerhalb einer Stunde von achtundsiebzig auf neunzig Prozent gestiegen.
+Draußen sind es neun Komma fünf Grad und es bleibt trocken.
+Die nächste regelmäßige Erinnerung ist für Mittwoch vorgesehen.
+Ich dimme das Licht beim Schuhregal in acht Sekunden langsam herunter.
+Die Steckdose im Hauswirtschaftsraum bleibt bis Viertel nach fünf eingeschaltet.
+Draußen sind es fünfzehn Komma drei Grad und es bleibt trocken.
+Die Temperatur sinkt in der Nacht auf minus zehn Grad.
+Der Sensor über dem Tisch sendet seit dreizehn Uhr keine neuen Werte.
+Ich habe dich so verstanden, dass du Küchenpapier kaufen möchtest.
+Soll ich im Gästezimmer auf Flüstern umschalten?
+Möchtest du das Licht neben der Kommode für neun Minuten anlassen?
+Der Kühlschrank war für achtundfünfzig Sekunden offen.
+Der Saugroboter ist in neununddreißig Minuten wieder an der Ladestation.
+Du wolltest heute noch Weißbrot besorgen.
+Soll ich den Ofen für die Quiche auf einhundertsiebzig Grad vorheizen?
+Der Wechselrichter hat vor achtundfünfzig Minuten die Verbindung verloren.
+Seit heute Morgen ist die Heizung im ersten Stock ausgeschaltet.
+Das Nachtlicht am Schreibtisch schaltet sich bei Bewegung automatisch ein.
+Dein Tee zieht jetzt seit vier Minuten.
+Ich habe für Freitag zwei Erinnerungen gespeichert.
+Die Regenwahrscheinlichkeit in Düsseldorf liegt bis Mittag bei sechsundachtzig Prozent.
+Am Samstag bleibt es rund um Ulm voraussichtlich trocken.
+Das Funknetz in der Küche ist gerade ziemlich schwach.
+Am Dienstag bleibt es rund um München voraussichtlich trocken.
+Soll ich den täglichen Alarm auf halb sechs ändern?
+Für die Pause stelle ich den Timer auf neunundfünfzig Minuten.
+Das Gerät am Schreibtisch ist seit Donnerstag nicht mehr erreichbar.
+Der Luftdruck ist seit drei Uhr leicht gesunken.
+Soll ich dich erinnern, wenn es im ersten Stock zu warm wird?
+Seit gestern Abend sind sechs Liter Regen pro Quadratmeter gefallen.
+Die neue Version steht ab Mittwoch zum Herunterladen bereit.
+Ich habe für Dienstag sechs Erinnerungen gespeichert.
+Ich spiele Rockmusik jetzt auch im Hobbyraum.
+Der Kühlschrank war für neun Sekunden offen.
+Der Timer für die Lasagne läuft noch elf Minuten.
+Die Sonne geht heute in Magdeburg um siebzehn Uhr fünfundfünfzig unter.
+Ich halte die Wiedergabe im Büro kurz an.
+Möchtest du die Wettervorhersage für Heidelberg oder für Göttingen hören?
+Ich habe die Musik in der Küche etwas leiser gestellt.
+Es zieht im Esszimmer ein bisschen, das Fenster steht auf Kipp.
+Ich melde mich in achtundvierzig Minuten noch einmal.
+Die Sonne geht heute in Osnabrück um Viertel vor sieben unter.
+Der Wechselrichter hat vor fünfundvierzig Minuten die Verbindung verloren.
+Ab vier Uhr bleibt im Arbeitszimmer nur das kleine Licht an.
+Im Bad hat sich die Luftfeuchtigkeit wieder normalisiert.
+Die Steckdose im Badezimmer bleibt bis sechs Uhr dreizehn eingeschaltet.
+Der Filter wurde am Freitag gewechselt.
+Das Wasser kocht schon seit fünf Minuten.
+Die Heizung oben im Bad läuft jetzt im Sparbetrieb.
+Soll ich für Mittwoch auch noch Honig dazuschreiben?
+Ich melde mich in vierzehn Minuten noch einmal.
+Die Luftfeuchtigkeit ist innerhalb einer Stunde von achtzig auf vierundneunzig Prozent gestiegen.
+Das Ladekabel ist seit Viertel vor neun angeschlossen.
+Du bist gerade bei Kapitel achtunddreißig.
+Für Görlitz rechne ich ab sechs Uhr vierundfünfzig mit kräftigem Regen.
+Das Gewitter hat sich über Lübeck schon wieder aufgelöst.
+Der Luftreiniger im Hobbyraum läuft jetzt auf Stufe drei.
+Der letzte Waschgang hat etwas länger gedauert als sonst.
+Am Mittwoch geht die Sonne schon um neun Uhr dreiundvierzig auf.
+Soll die Lichterkette lila leuchten?
+Ich habe die Temperatur im Treppenhaus für die nächsten zwei Stunden gesenkt.
+Ich erinnere dich am Mittwoch an Zitronen.
+Der Ofen schaltet sich um zwölf Uhr achtzehn automatisch ab.
+Die Sichtweite beträgt heute Morgen nur etwa zweihundert Meter.
+Die Deckenlampe im Hobbyraum leuchtet jetzt in einem warmen Farbton.
+Der Wecker für Dienstag ist auf halb acht gestellt.
+Bei sechs Grad ist heute in Darmstadt kaum Wind zu spüren.
+Am Freitag klingelt dein Wecker erst um fünfzehn Uhr sechzehn.
+Brauchst du noch Erdbeeren oder lieber Gurken?
+Der letzte Spülgang hat einundzwanzig Minuten gedauert.
+Die Uhr in der Küche zeigt jetzt Viertel vor zwei an.
+Bei einhundertsechzig Grad braucht der Ofen etwas länger zum Vorheizen.
+Die Lampe an der Wand ist noch an, obwohl es draußen schon hell ist.
+Soll ich den Wecker für Sonntag um fünfundvierzig Minuten verschieben?
+Die Anzeige leuchtet orange, sobald das Gerät bereit ist.
+Ich dimme das Licht rechts neben dem Schrank in neunundfünfzig Sekunden langsam herunter.
+Ich habe die Musik um sechsundsiebzig Prozent leiser gestellt.
+Ich habe die Musik um acht Prozent leiser gestellt.
+Dein Wecker klingelt in vier Stunden und einundfünfzig Minuten.
+Ich habe die Heizung im Hauswirtschaftsraum auf einundzwanzig Grad gestellt.
+Die Solaranlage liefert im Augenblick zweihundertfünfzig Watt.
+Der kurze Timer läuft nur noch drei Sekunden.
+Die letzte Bewegung an der Wand wurde heute um Viertel nach zehn erkannt.
+Das Thermometer im Arbeitszimmer zeigt einundzwanzig Komma sechs Grad an.
+Möchtest du am Dienstag noch einmal daran erinnert werden?
+Die Verbindung im Gästezimmer funktioniert jetzt wieder.
+Der Saugroboter ist in acht Minuten wieder an der Ladestation.
+Möchtest du die Musik in der Küche oder im Esszimmer hören?
+Die Stoppuhr steht bei dreiundvierzig Minuten und siebenundvierzig Sekunden.
+Bis zum Sonnenuntergang bleiben noch elf Minuten.
+Am Donnerstag kommt die Müllabfuhr schon um siebzehn Uhr einundvierzig.
+Der zweite Wecker klingelt am Samstag um zwölf Uhr fünfundzwanzig.
+Der Sensor am Bücherregal sendet seit acht Uhr keine neuen Werte.
+Möchtest du das Licht hinter dem Sofa für vierzig Minuten anlassen?
+Ich habe das Rezept für die Lasagne gefunden.
+Der Luftreiniger im Hobbyraum läuft jetzt auf Stufe zwei.
+Soll ich den Wecker für Mittwoch um dreizehn Minuten verschieben?
+Die Luftfeuchtigkeit im Gästezimmer liegt jetzt wieder bei fünfundachtzig Prozent.
+Soll ich den Ofen für den Auflauf auf einhundertsiebzig Grad vorheizen?
+Die Uhr in der Küche zeigt jetzt fünf Uhr elf an.
+Der Akku deines Fahrrads hat noch elf Prozent.
+Für das Frühstück brauchen wir noch Butter.
+Die Platte vorne rechts auf dem Herd ist immer noch warm.
+Die kleine Leuchte am Spiegel blinkt seit sechsundzwanzig Minuten.
+Die Kaffeemaschine ist am Montag ab Viertel nach eins betriebsbereit.
+Die Batterie des Sensors im Büro hat noch sechsundfünfzig Prozent.
+Die Heizung im ersten Stock läuft jetzt im Sparbetrieb.
+Die Beleuchtung geht am Mittwoch um halb drei an.
+Es ist jetzt kurz nach Mitternacht und im Haus ist alles ruhig.
+Am Freitag geht die Sonne schon um Viertel nach sechs auf.
+Die Bücher müssen bis Dienstag zurück in die Bücherei.
+Für den Abend werden in Frankfurt Böen aus Südosten erwartet.
+Draußen sind es neunzehn Komma null Grad und es bleibt trocken.
+Das Fenster im Erdgeschoss wurde vor achtundfünfzig Minuten geschlossen.
+Die Stoppuhr steht bei fünfundzwanzig Minuten und vier Sekunden.
+Die Sichtweite beträgt heute Morgen nur etwa einhundertfünfzig Meter.
+Heute Nacht ist der Strom zwischen zwanzig und neun Uhr besonders günstig.
+Die Lichter im Treppenhaus sind im Moment alle ausgeschaltet.
+Die Deckenlampe im Büro leuchtet jetzt in einem warmen Farbton.
+Ich habe die Erinnerung für Sonntag auf elf Uhr vierunddreißig gelegt.
+Ich habe dich so verstanden, dass du Mehl kaufen möchtest.
+Ich habe zuletzt am Dienstag eine Sicherungskopie erstellt.
+Das Wasser im Keller ist vor zweiundvierzig Minuten abgestellt worden.
+Der Bewegungsmelder im Treppenhaus hat gerade eine Bewegung erkannt.
+Bei zweihundertzehn Grad braucht der Ofen etwas länger zum Vorheizen.
+Im Flur ist die Helligkeit auf fünfundzwanzig Prozent eingestellt.
+Ich habe das Licht im Schlafzimmer auf ein warmes Weiß gestellt.
+Noch dreiundzwanzig Minuten und fünf Sekunden bis zum Ende.
+Soll ich das Licht im ersten Stock auf zweiundsechzig Prozent dimmen?
+Soll nur das Licht über der Arbeitsplatte ausgehen oder die gesamte Beleuchtung?
+Seit heute Morgen ist die Heizung im Erdgeschoss ausgeschaltet.
+Ein Fenster im Hobbyraum ist noch offen, die anderen sind geschlossen.
+Auf dem Einkaufszettel habe ich frische Äpfel schon abgehakt.
+Ich erinnere dich in fünfzig Minuten an die Lasagne.
+Heute wird es in Stuttgart höchstens zweiundzwanzig Grad warm.
+Ich habe den Wecker für morgen auf sechs Uhr fünfundvierzig gestellt.
+Ich erinnere dich am Montag an Möhren.
+Ab achtzehn Uhr soll es in Zwickau wieder regnen.
+Die letzte Bewegung beim Schuhregal wurde heute um elf Uhr neunundzwanzig erkannt.
+Der Rauchmelder im Arbeitszimmer meldet einen niedrigen Batteriestand.
+Noch siebenunddreißig Minuten und sechsunddreißig Sekunden bis zum Ende.
+Auf dem Einkaufszettel habe ich Salz schon abgehakt.
+Im Wohnzimmer ist das Licht schon aus, nur im Flur brennt noch die Lampe.
+Die Leistung ist auf einhundertfünfzig Watt begrenzt.
+Der Wecker für Sonntag ist auf Viertel vor eins gestellt.
+Ich spreche jetzt bis Viertel nach sechs im Flüsterton.
+Der kurze Timer läuft nur noch zwei Sekunden.
+Ich habe die Temperatur im Büro für die nächsten drei Stunden gesenkt.
+Soll die Lichterkette hellblau leuchten?
+Heute Nacht ist der Strom zwischen zwanzig und sechs Uhr besonders günstig.
+Am Sonntag geht die Sonne schon um fünf Uhr achtundfünfzig auf.
+Ich habe die Dauer von zwei auf zwanzig Minuten geändert.
+Morgen früh gibt es in Münster erst Nebel und später etwas Sonnenschein.
+Der Schlüssel hängt am Kopfende.
+Die Verbindung war für neunundzwanzig Sekunden unterbrochen.
+Die Stoppuhr steht bei zehn Minuten und sechs Sekunden.
+Du kannst den Auflauf jetzt aus dem Ofen nehmen.
+Das Auto hat noch eine Reichweite von knapp dreihundertfünfzig Kilometern.
+Die Luftfeuchtigkeit ist innerhalb einer Stunde von vierundvierzig auf siebzig Prozent gestiegen.
+Die Temperatur im Erdgeschoss ist seit heute Morgen um zwei Grad gefallen.
+Ich erinnere dich in achtundvierzig Minuten an das Baguette.
+Ich kann die Wärmepumpe ab vier Uhr wieder einschalten.
+Der zweite Wecker klingelt am Montag um halb elf.
+Die Verbindung war für einundfünfzig Sekunden unterbrochen.
+Das Funknetz im Treppenhaus ist gerade ziemlich schwach.
+Ich halte die Wiedergabe im Dachgeschoss kurz an.
+Die Anzeige leuchtet grün, sobald das Gerät bereit ist.
+Die Tür war zuletzt um halb sechs geöffnet.
+Der letzte Messwert ist von Viertel nach acht.
+Die Wäsche ist in ungefähr zehn Minuten trocken.
+Seit sieben Uhr achtundzwanzig ist die Klappe am Gefrierfach nicht richtig zu.
+Das Wasser im Keller ist vor sechzehn Minuten abgestellt worden.
+In neununddreißig Minuten kannst du das Ofengemüse aus dem Ofen holen.
+Die Uhr in der Küche zeigt jetzt einundzwanzig Uhr siebzehn an.
+Der Teig für das Brot muss noch neun Minuten ruhen lassen.
+Hast du Knoblauch schon auf die Liste geschrieben?
+Du bist gerade bei Kapitel neunzehn.
+Nach dem Gewitter gestern ist die Luft in Chemnitz deutlich frischer.
+Die Eier brauchen noch drei Minuten und vierzig Sekunden.
+Das Paket wurde beim Nachbarn im zweiten Stock abgegeben.
+Heute ist Donnerstag, es ist genau sieben Uhr neunzehn.
+Der Nachtmodus ist heute von einundzwanzig bis neun Uhr aktiv.
+An der Steckdose beim Fernseher ist gerade kein Gerät angeschlossen.
+Der Stromspeicher im Keller ist zu sechzehn Prozent geladen.
+Soll ich dich erinnern, wenn es im Badezimmer zu warm wird?
+Ich habe die Wetterstation in Wuppertal wieder mit dem Netzwerk verbunden.
+Zwischen Jena und Paderborn ziehen am frühen Abend dichte Wolken auf.
+Es dauert noch etwa zweiunddreißig Minuten, bis es im Hobbyraum wieder warm ist.
+Das Nachtlicht beim Schuhregal schaltet sich bei Bewegung automatisch ein.
+Ab einundzwanzig Uhr schalte ich die helle Lampe aus.
+Der Wind kommt in Potsdam zurzeit aus Nordwesten.
+Der Wind kommt in Bielefeld zurzeit aus Westen.
+Die Kaffeemaschine ist am Mittwoch ab halb eins betriebsbereit.
+Der Wecker für Sonntag ist auf sechzehn Uhr dreiunddreißig gestellt.
+Soll ich Zahnpasta von der Liste streichen?
+Um Viertel nach zehn hat jemand an der Wohnungstür geklingelt.
+Ich habe die Musik im Badezimmer etwas leiser gestellt.
+In achtundvierzig Minuten zieht ein kräftiger Schauer über das Haus.
+In sechsundzwanzig Minuten kannst du den Fisch aus dem Ofen holen.
+Die Steckdose im Wohnzimmer bleibt bis Viertel nach acht eingeschaltet.
+Für die Pause stelle ich den Timer auf neunundzwanzig Minuten.
+Die Lautstärke im Treppenhaus beträgt neunzehn Prozent.
+Der erste Frost wird für die Nacht zum Freitag erwartet.
+Es fehlen noch fünf Schrauben für das Regal.
+Ein Fenster im Büro ist noch offen, die anderen sind geschlossen.
+Draußen sind es zwölf Komma vier Grad und es bleibt trocken.
+Der Ofen schaltet sich um neunzehn Uhr siebenundvierzig automatisch ab.
+Der Luftreiniger im Treppenhaus läuft jetzt auf Stufe fünf.
+Es fehlen noch zwei Schrauben für das Regal.
+Soll die Lichterkette rosa leuchten?
+Die Anzeige leuchtet rosa, sobald das Gerät bereit ist.
+Der Saugroboter ist in neunundvierzig Minuten wieder an der Ladestation.
+Möchtest du das Licht im Durchgang für vierundfünfzig Minuten anlassen?
+Ich erinnere dich in acht Minuten an den Braten.
+Wie lange möchtest du das kleine Nachtlicht noch anlassen?
+Der Staubsauger fährt seit achtzehn Uhr zwölf durch die Wohnung.
+Bei der Lampe im Hauswirtschaftsraum lässt sich nur die Helligkeit ändern.
+Soll ich die Nachricht auch oben im Bad vorlesen?
+Soll ich den Ofen für den Apfelkuchen auf einhundertachtzig Grad vorheizen?
+Die Temperatur liegt in Potsdam heute bei fünfzehn Grad.
+Die Batterie des Sensors im Kinderzimmer hat noch achtzehn Prozent.
+Die Bücher müssen bis Montag zurück in die Bücherei.
+An der Tür hat gerade jemand zweimal kurz hintereinander geklingelt.
+Die Sichtweite beträgt heute Morgen nur etwa dreihundertfünfzig Meter.
+Ich lasse das Radio noch einundfünfzig Minuten laufen.
+Ich habe die Temperatur im ersten Stock für die nächsten zwei Stunden gesenkt.
+Seit neun Uhr zweiundvierzig ist die Klappe am Gefrierfach nicht richtig zu.
+Der Schlüssel für den Briefkasten liegt auf der Kommode neben der Haustür.
+Soll ich das Licht im Erdgeschoss auf siebenundsechzig Prozent dimmen?
+Der Nachtmodus ist heute von zwanzig bis acht Uhr aktiv.
+Die Papiertonne wird am Donnerstag geleert.
+Soll ich Klaviermusik für vierzehn Minuten abspielen?
+Möchtest du die verbleibende Zeit um sechsundzwanzig Minuten verlängern?
+Es dauert noch etwa neunundfünfzig Minuten, bis es im Dachgeschoss wieder warm ist.
+Bis Viertel nach neun sind es noch genau dreizehn Minuten.
+Das Wetter in Jena ähnelt heute dem in Augsburg.
+Die letzte Bewegung beim Fernseher wurde heute um sieben Uhr zweiundfünfzig erkannt.
+Der Stromverbrauch ist seit neun Uhr fünfzig um einundachtzig Prozent gesunken.
+Denk bitte daran, am Mittwoch noch Pfeffer mitzubringen.
+Soll ich Batterien von der Liste streichen?
+Ab zweiundzwanzig Uhr schalte ich die helle Lampe aus.
+Soll ich das Küchenradio ausschalten, wenn die Musik im Wohnzimmer anfängt?
+Ich habe fünf verschiedene Geräte mit diesem Namen gefunden.
+Möchtest du das Licht über der Arbeitsplatte für vierundzwanzig Minuten anlassen?
+Die Anzeige leuchtet lila, sobald das Gerät bereit ist.
+Für das Abendessen fehlen noch Mehl und Erdnüsse.
+Ich stelle für die Pizza einen zweiten Timer auf sechsundfünfzig Minuten.
+Ab fünf Uhr gibt es frische Brötchen.
+Bei einhundertachtzig Grad braucht der Ofen etwas länger zum Vorheizen.
+Ich habe Honig zusammen mit Pfeffer eingetragen.
+Der Timer für den Auflauf läuft noch zehn Minuten.
+Das Fenster im Treppenhaus ist schon seit achtunddreißig Minuten gekippt.
+Der Teig für das Brot muss noch sechsunddreißig Minuten ruhen lassen.
+Stell bitte am Freitag die gelbe Tonne vor das Haus.
+Ab drei Uhr soll es in Dresden wieder regnen.
+Seit Viertel nach zwölf ist oben im Bad kein Licht mehr an.
+Das Wasser im Keller ist vor einunddreißig Minuten abgestellt worden.
+In Rostock sind es am Sonntag früh morgens minus vier Grad.
+Ich spiele Jazz jetzt auch im Schlafzimmer.
+Die Haustür verriegelt sich in fünf Sekunden.
+Hast du Salz schon auf die Liste geschrieben?
+Du hast zuletzt am Freitag ruhige Musik gehört.
+In den letzten zwei Stunden gab es keine Störungen.
+Im Briefkasten liegen vier neue Briefe.
+Das Thermometer im Büro zeigt siebzehn Komma acht Grad an.
+Zwischen Münster und Konstanz ziehen am frühen Abend dichte Wolken auf.
+Um Viertel nach fünf schaltet das Haus automatisch in den Nachtmodus.
+Der Wechselrichter hat vor siebenunddreißig Minuten die Verbindung verloren.
+Soll ich das Licht in der großen Küche auf dreiundachtzig Prozent dimmen?
+In Schwerin ist die Sonne heute um sechs Uhr einundvierzig aufgegangen.
+Für die Pizza sind noch fünfundfünfzig Minuten übrig.
+Ich kann die Erinnerung am Dienstag um zehn Uhr vierundvierzig wiederholen.
+Bis zum Ende des Ladevorgangs dauert es noch etwa sechzehn Minuten.
+Ich kann die Wärmepumpe ab neun Uhr wieder einschalten.
+Der kurze Timer läuft nur noch acht Sekunden.
+Die Sonne geht heute in Lüneburg um einundzwanzig Uhr vierzig unter.
+Im Briefkasten liegen sechs neue Briefe.
+Die Backzeit für den Fisch ist gerade abgelaufen.
+In Nürnberg sind es zurzeit dreißig Grad, gegen Abend wird es etwas kühler.
+Der Stromverbrauch ist seit fünfzehn Uhr dreißig um zweiundachtzig Prozent gesunken.
+Die Kanne reicht noch für drei Tassen Kaffee.
+Zum Frühstück fehlen uns noch Brötchen, Milch und frische Äpfel.
+Soll nur das Licht am Eingang ausgehen oder die gesamte Beleuchtung?
+Heute ist Samstag, es ist genau zehn Uhr vierundvierzig.
+Ich stelle für das Baguette einen zweiten Timer auf achtundzwanzig Minuten.
+Die Aktualisierung ist zu vierundachtzig Prozent abgeschlossen.
+Wie hell soll die Deckenlampe im ersten Stock sein?
+Die kleine Lampe links vom Bett leuchtet jetzt rot.
+Die Lampe am Schreibtisch hat sich um siebzehn Uhr einundfünfzig von selbst eingeschaltet.
+Der Schlüssel hängt im Durchgang.
+Vor der Haustür wurden drei Pakete abgelegt.
+Seit sechs Uhr zehn ist im Treppenhaus kein Licht mehr an.
+Das Wasser im Speicher hat sich um zwei Grad erwärmt.
+Die Reinigung startet jeden Mittwoch um einundzwanzig Uhr fünfzig.
+In sieben Minuten zieht ein kräftiger Schauer über das Haus.
+Die Bücher müssen bis Samstag zurück in die Bücherei.
+Soll ich den Ventilator im Schlafzimmer für eine halbe Stunde einschalten?
+Dein Tee zieht jetzt seit sechs Minuten.
+Ich erinnere dich in siebzehn Minuten an den Apfelkuchen.
+Soll ich für Donnerstag auch noch Küchenpapier dazuschreiben?
+Die Wohlfühltemperatur liegt im Dachgeschoss bei neunzehn Grad.
+Du bist gerade bei Kapitel dreißig.
+Das Wasser im Speicher hat sich um drei Grad erwärmt.
+Soll ich das Licht im Wintergarten auf elf Prozent dimmen?
+Das Hörbuch geht an der Stelle von Montag weiter.
+Es dauert noch etwa siebenundfünfzig Minuten, bis es im Büro wieder warm ist.
+Die Regenwahrscheinlichkeit in Düsseldorf liegt bis Mittag bei achtundachtzig Prozent.
+Stell bitte am Dienstag die gelbe Tonne vor das Haus.
+Das Ladekabel ist seit zehn Uhr fünfundzwanzig angeschlossen.
+Die Temperatur sinkt in der Nacht auf minus sechs Grad.
+Der Ventilator oben im Bad dreht sich jetzt langsamer.
+Die Bürste muss nach sechs weiteren Einsätzen gereinigt werden.
+Die Stoppuhr steht bei sechsunddreißig Minuten und vierundfünfzig Sekunden.
+Die Leuchte über dem Tisch wurde noch nicht eingerichtet.
+Bis zum Sonnenuntergang bleiben noch siebenundvierzig Minuten.
+Soll ich im Esszimmer noch einmal saugen lassen?
+Die günstigste Zeit zum Laden beginnt heute um dreizehn Uhr siebenundzwanzig.
+Der Ventilator im Esszimmer dreht sich jetzt langsamer.
+Draußen sind es zwei Komma sieben Grad und es bleibt trocken.
+Das Licht oben im Bad ging zuletzt um Viertel vor acht an.
+Der Bewegungsmelder im Erdgeschoss hat gerade eine Bewegung erkannt.
+Der Staubsauger fährt seit zwanzig Uhr dreißig durch die Wohnung.
+Ich spiele Gitarrenmusik jetzt auch im Büro.
+Die günstigste Zeit zum Laden beginnt heute um Viertel vor eins.
+Die Luftfeuchtigkeit ist innerhalb einer Stunde von achtzehn auf dreiundneunzig Prozent gestiegen.
+Wie hell soll die Deckenlampe in der großen Küche sein?
+Morgen früh kann es auf den Straßen stellenweise glatt sein.
+Seit heute Morgen ist die Heizung im Gästezimmer ausgeschaltet.
+Das Gewitter hat sich über Osnabrück schon wieder aufgelöst.
+Der letzte Messwert ist von Viertel nach neun.
+Du kannst das große Fenster im Flur jetzt wieder schließen.
+Das Fenster im Erdgeschoss wurde vor sechsundfünfzig Minuten geschlossen.
+Die Luftfeuchtigkeit im ersten Stock liegt jetzt wieder bei fünfundvierzig Prozent.
+Bis zum Ende des Ladevorgangs dauert es noch etwa dreiundfünfzig Minuten.
+Für Dienstag ist in Stuttgart leichter Nieselregen angesagt.
+Der Teig für das Brot muss noch siebzehn Minuten ruhen lassen.
+Die nächste Nachrichtensendung beginnt um sieben Uhr dreißig.
+Der Bewegungsmelder in der Garage hat gerade eine Bewegung erkannt.
+Ich habe die Musik oben im Bad etwas leiser gestellt.
+Soll ich das Licht oben im Bad auf sechzig Prozent dimmen?
+Auf dem Einkaufszettel habe ich Pfeffer schon abgehakt.
+Du bist gerade bei Kapitel siebzehn.
+Für den Abend werden in Halle Böen aus Osten erwartet.
+Heute Nacht ist der Strom zwischen dreiundzwanzig und acht Uhr besonders günstig.
+Die Tür war zuletzt um zehn Uhr neunundfünfzig geöffnet.
+Ich habe die Musik um achtundachtzig Prozent leiser gestellt.
+Dein Wecker klingelt in sechs Stunden und siebenunddreißig Minuten.
+Der nächste Neustart ist für Mittwoch um zwanzig Uhr vierunddreißig geplant.
+Die Tür war zuletzt um sechzehn Uhr neunundzwanzig geöffnet.
+Möchtest du die verbleibende Zeit um siebenundzwanzig Minuten verlängern?
+Die nächste Nachrichtensendung beginnt um achtzehn Uhr neunundzwanzig.
+In Bremen ist die gefühlte Temperatur zwei Grad niedriger als gestern.
+Der Rauchmelder im Dachgeschoss meldet einen niedrigen Batteriestand.
+Möchtest du die Wettervorhersage für Augsburg oder für Düsseldorf hören?
+An der Steckdose hinter dem Sofa ist gerade kein Gerät angeschlossen.
+Ich habe zuletzt am Freitag eine Sicherungskopie erstellt.
+Von der geöffneten Balkontür zieht es bis ins Kinderzimmer.
+Das Auto hat noch eine Reichweite von knapp vierhundert Kilometern.
+Der Backofen ist auf einhundertsechzig Grad vorgeheizt.
+Für die Brezeln sind noch neunundfünfzig Minuten übrig.
+Bei der Lampe im Esszimmer lässt sich nur die Helligkeit ändern.
+Der kurze Timer läuft nur noch sechs Sekunden.
+Du bist gerade bei Kapitel vierunddreißig.
+Es zieht oben im Bad ein bisschen, das Fenster steht auf Kipp.
+Der erste Frost wird für die Nacht zum Mittwoch erwartet.
+Morgen früh gibt es in Freiburg erst Nebel und später etwas Sonnenschein.
+Ab zweiundzwanzig Uhr bleibt im Hobbyraum nur das kleine Licht an.
+Möchtest du die Wettervorhersage für Koblenz oder für Magdeburg hören?
+Das Wasser kocht schon seit sechs Minuten.
+Die Heizung hat sich heute schon drei Mal eingeschaltet.
+In einundfünfzig Minuten kannst du den Käsekuchen aus dem Ofen holen.
+Die Reinigung startet jeden Montag um halb vier.
+Für die Pause stelle ich den Timer auf fünfunddreißig Minuten.
+Der Nachtmodus ist heute von einundzwanzig bis sechs Uhr aktiv.
+Die günstigste Zeit zum Laden beginnt heute um zehn Uhr dreiundvierzig.
+Das Thermostat im Wohnzimmer lässt sich wieder von Hand einstellen.
+In Darmstadt ist die Sonne heute um Viertel nach sechs aufgegangen.
+Der Backofen ist auf zweihundertzwanzig Grad vorgeheizt.
+Heute weht ein schwacher Wind aus Osten.
+Der letzte Alarm wurde um Viertel vor fünf ausgeschaltet.
+Das Gewitter hat sich über Bielefeld schon wieder aufgelöst.
+Um Viertel nach acht beginnt in Braunschweig die Dämmerung.
+Auf welchem Lautsprecher soll ich Rockmusik abspielen?
+Der Timer für das Ofengemüse läuft noch sechsundfünfzig Minuten.
+Am Montag kommt die Müllabfuhr schon um halb zwei.
+Für Dienstag ist in Mannheim leichter Nieselregen angesagt.
+Am Samstag kommt die Müllabfuhr schon um acht Uhr vierunddreißig.
+Ich habe die Dauer von drei auf sechsundzwanzig Minuten geändert.
+Der Trockner ist fast fertig, die Waschmaschine läuft noch etwas länger.
+Das Fenster in der Werkstatt wurde vor einunddreißig Minuten geschlossen.
+Heute ist Mittwoch, es ist genau halb zwei.
+Möchtest du am Donnerstag noch einmal daran erinnert werden?
+Bis zum Ende des Ladevorgangs dauert es noch etwa achtzehn Minuten.
+Die Nachttischlampe bleibt noch sechsundfünfzig Minuten an.
+Das Hörbuch geht an der Stelle von Donnerstag weiter.
+Ich erinnere dich in neununddreißig Minuten an den Braten.
+Die Bürste muss nach zwei weiteren Einsätzen gereinigt werden.
+Ich kann die Erinnerung am Samstag um halb acht wiederholen.
+Heute ist der Strom zwischen zwölf und zwei Uhr besonders günstig.
+Die Lüftung bleibt für die nächsten vierunddreißig Minuten ausgeschaltet.
+Ich kann die Helligkeit am Kopfende in kleinen Schritten verändern.
+Der Backofen ist auf einhundertneunzig Grad vorgeheizt.
+Das Auto hat noch eine Reichweite von knapp fünfhundert Kilometern.
+Das Funknetz im Büro ist gerade ziemlich schwach.
+Die Waschmaschine lässt sich gerade nicht über das Netzwerk erreichen.
+Die nächste Wetterstation steht in Mannheim.
+Das Thermometer oben im Bad zeigt zweiundzwanzig Komma null Grad an.
+Der Lautsprecher in der Werkstatt ist gerade mit deinem Handy verbunden.
+Die Kanne reicht noch für fünf Tassen Kaffee.
+Möchtest du die verbleibende Zeit um neununddreißig Minuten verlängern?
+Ich habe die Wetterstation in Nürnberg wieder mit dem Netzwerk verbunden.
+Die Temperatur im Kühlschrank ist wieder auf fünf Grad gefallen.
+Die Lichterkette am Bücherregal geht an, sobald es dunkel wird.
+Ich habe die Erinnerung für Montag auf elf Uhr einundvierzig gelegt.
+Vor der Haustür wurden vier Pakete abgelegt.
+Brauchst du noch Birnen oder lieber Joghurt?
+Morgen früh wecke ich dich um acht Uhr dreiundvierzig.
+Ab achtzehn Uhr soll es in Osnabrück wieder regnen.
+Ab achtzehn Uhr soll es in Düsseldorf wieder regnen.
+Der Sensor beim Schuhregal sendet seit acht Uhr keine neuen Werte.
+Morgen früh gibt es in Augsburg erst Nebel und später etwas Sonnenschein.
+Ab sechs Uhr soll es in Jena wieder regnen.
+Für Ulm rechne ich ab neunzehn Uhr sechzehn mit kräftigem Regen.
+Der Himmel über Essen ist heute fast wolkenlos.
+Ich habe die Musik im Büro etwas leiser gestellt.
+Ich lasse den Fernseher an und schalte nur den Ton aus.
+Das Ladekabel ist seit Viertel vor fünf angeschlossen.
+Die Waschmaschine startet am Montag um zwölf Uhr siebenunddreißig.
+Das Auto hat noch eine Reichweite von knapp dreihundert Kilometern.
+Um siebzehn Uhr vierundvierzig beginnt in Paderborn die Dämmerung.
+Soll ich die Nachricht auch im Treppenhaus vorlesen?
+Du wolltest heute noch Milch besorgen.
+Das Licht im Keller ging zuletzt um halb sechs an.
+Ich stelle für die Kartoffeln einen zweiten Timer auf sechzehn Minuten.
+Der Akku deines Fahrrads hat noch sechsundsiebzig Prozent.
+Der Backofen ist auf zweihundertdreißig Grad vorgeheizt.
+Soll die Heizung am Mittwoch früher anspringen?
+Das Nachtlicht hinter dem Sofa schaltet sich bei Bewegung automatisch ein.
+Für morgen habe ich Kirschen vorgemerkt.
+Möchtest du die Steckdose in der großen Küche wirklich ausschalten?
+In vierzehn Minuten kannst du das Ofengemüse aus dem Ofen holen.
+Die Reinigung startet jeden Sonntag um zehn Uhr siebenundfünfzig.
+Die Spülmaschine läuft noch, in ungefähr einer Stunde ist sie fertig.
+Morgen früh gibt es in Dortmund erst Nebel und später etwas Sonnenschein.
+Der Nachtmodus ist heute von zweiundzwanzig bis neun Uhr aktiv.
+Die Temperatur liegt in Jena heute bei einunddreißig Grad.
+Die Steckdose im Wintergarten bleibt bis achtzehn Uhr dreiundzwanzig eingeschaltet.
+Du wolltest heute noch Käse besorgen.
+Die nächste regelmäßige Erinnerung ist für Samstag vorgesehen.
+Der Bewegungsmelder im Keller hat gerade eine Bewegung erkannt.
+Die Leistung ist auf dreihundert Watt begrenzt.
+Ab dreiundzwanzig Uhr schalte ich die helle Lampe aus.
+Die Leistung ist auf vierhundert Watt begrenzt.
+Heute ist Samstag, es ist genau halb sieben.
+Bei der Lampe im Keller lässt sich nur die Helligkeit ändern.
+Die Durchsage wird in zehn Sekunden wiederholt.
+Du kannst das große Fenster oben im Bad jetzt wieder schließen.
+Das Licht oben im Bad ist auf orange eingestellt.
+Heute Abend gibt es zwischen sieben und neun Uhr einzelne Schauer.
+Die Wiedergabe läuft seit elf Uhr achtunddreißig ohne Unterbrechung.
+Bis zum Sonnenuntergang bleiben noch sechzehn Minuten.
+Ich halte die Wiedergabe im Esszimmer kurz an.
+Die Wiedergabe läuft seit neun Uhr fünfunddreißig ohne Unterbrechung.
+Das Gerät links vom Bett ist seit Sonntag nicht mehr erreichbar.
+Soll ich für Freitag auch noch Waschpulver dazuschreiben?
+Möchtest du am Freitag noch einmal daran erinnert werden?
+Die Papiertonne wird am Montag geleert.
+Das Thermostat in der Garage lässt sich wieder von Hand einstellen.
+Ich habe für Donnerstag vier Erinnerungen gespeichert.
+Ich habe Kürbiskerne auf deine Einkaufsliste gesetzt.
+Die Lampe links vom Bett ist noch an, obwohl es draußen schon hell ist.
+Der Stromverbrauch ist seit zweiundzwanzig Uhr zehn um siebenundsiebzig Prozent gesunken.
+Für den Pflaumenkuchen sind noch dreiundfünfzig Minuten übrig.
+Der Schlüssel hängt beim Schuhregal.
+Möchtest du die Steckdose oben im Bad wirklich ausschalten?
+Soll die Lichterkette gelb leuchten?
+In den letzten drei Stunden gab es keine Störungen.
+Ab sieben Uhr gibt es frische Brötchen.
+Die Kaffeemaschine schaltet sich nach einer halben Stunde von selbst aus.
+Die Regenwahrscheinlichkeit in Augsburg liegt bis Mittag bei einundachtzig Prozent.
+Die Deckenlampe im Flur leuchtet jetzt in einem warmen Farbton.
+Der Wechselrichter hat vor neun Minuten die Verbindung verloren.
+Ich habe Zimt zusammen mit Zahnpasta eingetragen.
+Seit heute Morgen ist die Heizung im Hauswirtschaftsraum ausgeschaltet.
+Hast du Erdnüsse schon auf die Liste geschrieben?
+Dein Wecker klingelt in sechs Stunden und neunzehn Minuten.
+Das Fenster oben im Bad wurde vor achtunddreißig Minuten geschlossen.
+Die Heizung hat sich heute schon vier Mal eingeschaltet.
+Der letzte Spülgang hat zweiundvierzig Minuten gedauert.
+Für die Plätzchen sind noch achtundfünfzig Minuten übrig.
+Die Verbindung war für achtundvierzig Sekunden unterbrochen.
+Seit gestern Abend sind vier Liter Regen pro Quadratmeter gefallen.
+Die Batterie des Sensors in der Werkstatt hat noch achtzehn Prozent.
+Das Thermostat im Hauswirtschaftsraum lässt sich wieder von Hand einstellen.
+Möchtest du die Wettervorhersage für Wuppertal oder für Trier hören?
+Am Mittwoch klingelt dein Wecker erst um zweiundzwanzig Uhr zweiundfünfzig.
+Für die Pause stelle ich den Timer auf acht Minuten.
+Ich melde mich in achtundzwanzig Minuten noch einmal.
+Für Chemnitz wurde am Nachmittag eine Unwetterwarnung herausgegeben.
+Die Lautstärke oben im Bad beträgt dreiundsiebzig Prozent.
+Ich kann die Helligkeit über dem Tisch in kleinen Schritten verändern.
+Der Akku deines Fahrrads hat noch neunundsechzig Prozent.
+Der Stromspeicher im Keller ist zu dreiundachtzig Prozent geladen.
+Im Briefkasten liegen fünf neue Briefe.
+Der Saugroboter ist in neun Minuten wieder an der Ladestation.
+Es dauert noch etwa neunzehn Minuten, bis es im Kinderzimmer wieder warm ist.
+Seit gestern Abend sind fünf Liter Regen pro Quadratmeter gefallen.
+Stell bitte am Mittwoch die gelbe Tonne vor das Haus.
+Der letzte Messwert ist von neunzehn Uhr siebenundzwanzig.
+Brauchst du noch Waschpulver oder lieber frische Brötchen?
+Auf dem Einkaufszettel habe ich Butter schon abgehakt.
+Du kannst das große Fenster im Hobbyraum jetzt wieder schließen.
+Im Keller riecht es nach frischer Wäsche.
+Wie hell soll die Deckenlampe im Hauswirtschaftsraum sein?
+Auf welchem Lautsprecher soll ich Popmusik abspielen?
+Für morgen habe ich Pflaumen vorgemerkt.
+Dein Tee zieht jetzt seit fünf Minuten.
+Die Sichtweite beträgt heute Morgen nur etwa vierhundertfünfzig Meter.
+Das Wetter in Düsseldorf bleibt am Nachmittag überwiegend trocken.
+Das Wasser kocht schon seit vier Minuten.
+Die Lautstärke in der Garage beträgt achtundsiebzig Prozent.
+Die Lichterkette beim Fernseher geht an, sobald es dunkel wird.
+Die Leuchte im Durchgang wurde noch nicht eingerichtet.
+In Chemnitz ist die gefühlte Temperatur fünf Grad niedriger als gestern.
+Soll ich die Lampe am Schreibtisch ein wenig heller stellen?
+Soll ich oben im Bad auf Flüstern umschalten?
+Ich spreche jetzt bis halb zwölf im Flüsterton.
+Bei achtzehn Grad ist heute in Braunschweig kaum Wind zu spüren.
+Ab drei Uhr bleibt im Kinderzimmer nur das kleine Licht an.
+Wie hell soll die Deckenlampe im Arbeitszimmer sein?
+Ich konnte die Verbindung zum Lautsprecher im Bad wiederherstellen.
+Die kleine Lampe hinter dem Sofa leuchtet jetzt lila.
+Ich erinnere dich am Mittwoch an Quark.
+Heute wird es in Saarbrücken höchstens sieben Grad warm.
+Der Stromverbrauch ist seit fünfzehn Uhr sechsundvierzig um zweiunddreißig Prozent gesunken.
+Heute weht ein schwacher Wind aus Südwesten.
+Soll ich klassische Musik für fünfzig Minuten abspielen?
+Die Bürste muss nach drei weiteren Einsätzen gereinigt werden.
+Um halb sechs beginnt in Rostock die Dämmerung.
+Bis Viertel vor elf sind es noch genau zweiundvierzig Minuten.
+Die nächste Wetterstation steht in Köln.
+Die günstigste Zeit zum Laden beginnt heute um elf Uhr zweiunddreißig.
+Für die Plätzchen sind noch fünfunddreißig Minuten übrig.
+Um acht Uhr achtundvierzig beginnt in Mainz die Dämmerung.
+In zwölf Minuten zieht ein kräftiger Schauer über das Haus.
+Die Tür war zuletzt um Viertel vor zwölf geöffnet.
+Das Ladekabel ist seit zwölf Uhr siebenundfünfzig angeschlossen.
+Der letzte Alarm wurde um Viertel vor zehn ausgeschaltet.
+Das Funknetz in der großen Küche ist gerade ziemlich schwach.
+Die Solaranlage liefert im Augenblick einhundert Watt.
+Ich habe die Wetterstation in Oldenburg wieder mit dem Netzwerk verbunden.
+Soll ich dir Bescheid sagen, sobald die Wäsche trocken ist?
+Die Heizung im Erdgeschoss läuft jetzt im Sparbetrieb.
+Der Luftreiniger im Arbeitszimmer läuft jetzt auf Stufe vier.
+Für das Frühstück brauchen wir noch Marmelade.
+Die Luftfeuchtigkeit ist innerhalb einer Stunde von siebzig auf dreiundachtzig Prozent gestiegen.
+Das Hörbuch geht an der Stelle von Samstag weiter.
+Der Lautsprecher in der großen Küche ist gerade mit deinem Handy verbunden.
+Die Lautstärke im Keller beträgt acht Prozent.
+Zwischen Konstanz und Potsdam ziehen am frühen Abend dichte Wolken auf.
+Die nächste regelmäßige Erinnerung ist für Donnerstag vorgesehen.
+Die Beleuchtung geht am Montag um sechs Uhr vierzig an.
+Der Wind kommt in Leipzig zurzeit aus Nordosten.
+Die Haustür verriegelt sich in zwei Sekunden.
+Die Tür zum Arbeitszimmer ist zu, das Licht ist aber noch an.
+Heute Nacht ist der Strom zwischen zwanzig und sieben Uhr besonders günstig.
+Soll ich im Flur auf Flüstern umschalten?
+Im Badezimmer ist noch ein Fenster offen und die Heizung läuft.
+Ich habe drei verschiedene Geräte mit diesem Namen gefunden.
+Ein Fenster in der Werkstatt ist noch offen, die anderen sind geschlossen.
+Dein Handy wird gerade auf der Ablage neben dem Bett geladen.
+Du wolltest heute noch Schokolade besorgen.
+Ich habe die Musik im Hobbyraum etwas leiser gestellt.
+Der Stromverbrauch ist seit halb fünf um siebzehn Prozent gesunken.
+Die Temperatur sinkt in der Nacht auf minus acht Grad.
+Soll ich dich morgen früh um sieben Uhr noch einmal daran erinnern?
+Das Auto hat noch eine Reichweite von knapp einhundert Kilometern.
+Ich habe für Samstag drei Erinnerungen gespeichert.
+Die Sonne geht heute in Mannheim um einundzwanzig Uhr achtzehn unter.
+Ich konnte das Gerät im Keller auch beim zweiten Versuch nicht erreichen.
+Ich habe Orangensaft zusammen mit Mineralwasser eingetragen.
+Bei elf Grad ist heute in Hamburg kaum Wind zu spüren.
+Der Timer für den Käsekuchen läuft noch zwölf Minuten.
+Die Haustür verriegelt sich in fünfunddreißig Sekunden.
+Die nächste Wetterstation steht in Halle.
+Der Sensor neben der Kommode sendet seit fünfzehn Uhr keine neuen Werte.
+Das Licht im Hauswirtschaftsraum ist auf blau eingestellt.
+Die Temperatur sinkt in der Nacht auf minus drei Grad.
+Nach dem Gewitter gestern ist die Luft in Bonn deutlich frischer.
+Das Wasser im Speicher hat sich um vier Grad erwärmt.
+Die Wohlfühltemperatur liegt in der großen Küche bei achtzehn Grad.
+Soll ich im Schlafzimmer noch einmal saugen lassen?
+Die Durchsage wird in achtzehn Sekunden wiederholt.
+Die Stoppuhr steht bei achtzehn Minuten und neununddreißig Sekunden.
+Die Heizung hat sich heute schon sechs Mal eingeschaltet.
+Ich habe dich so verstanden, dass du Weißbrot kaufen möchtest.
+Das Wasser im Speicher hat sich um fünf Grad erwärmt.
+Das Fenster im Wintergarten ist schon seit neun Minuten gekippt.
+Die Wiedergabe läuft seit halb acht ohne Unterbrechung.
+Die Bürste muss nach fünf weiteren Einsätzen gereinigt werden.
+Ich melde mich in elf Minuten noch einmal.
+Heute weht ein schwacher Wind aus Süden.
+Es dauert noch etwa achtunddreißig Minuten, bis es im Gästezimmer wieder warm ist.
+Die Aktualisierung ist zu achtzig Prozent abgeschlossen.
+Du hast zuletzt am Freitag Jazz gehört.
+Ich kann die Erinnerung am Donnerstag um fünf Uhr vierundvierzig wiederholen.
+Soll ich Mineralwasser von der Liste streichen?
+Ich habe Salz auf deine Einkaufsliste gesetzt.
+Der Nachtmodus ist heute von einundzwanzig bis acht Uhr aktiv.
+Du hast noch genug Zeit, bis der Wecker klingelt.
+Die neue Version steht ab Samstag zum Herunterladen bereit.
+Möchtest du das Licht neben dem Bett auf der linken Seite ausschalten?
+In einunddreißig Minuten kannst du den Pflaumenkuchen aus dem Ofen holen.
+Ab zwanzig Uhr schalte ich die helle Lampe aus.
+Nach dem Gewitter gestern ist die Luft in Frankfurt deutlich frischer.
+Ich habe die Wetterstation in Flensburg wieder mit dem Netzwerk verbunden.
+Die Uhr in der Küche zeigt jetzt sechzehn Uhr elf an.
+Auf der Einkaufsliste stehen noch Bananen und Pflaumen.
+Der Luftdruck ist seit zehn Uhr leicht gesunken.
+Der zweite Wecker klingelt am Donnerstag um siebzehn Uhr sechsundvierzig.
+Der nächste Neustart ist für Sonntag um neunzehn Uhr dreißig geplant.
+In vierzehn Minuten zieht ein kräftiger Schauer über das Haus.
+Die Luftfeuchtigkeit im Dachgeschoss liegt jetzt wieder bei neunundsechzig Prozent.
+Das Gewitter hat sich über Koblenz schon wieder aufgelöst.
+Ich spreche jetzt bis zehn Uhr elf im Flüsterton.
+Die Wäsche ist in ungefähr acht Minuten trocken.
+Der Wechselrichter hat vor siebenundvierzig Minuten die Verbindung verloren.
+Die Deckenlampe oben im Bad leuchtet jetzt in einem warmen Farbton.
+Die Haustür verriegelt sich in zweiundfünfzig Sekunden.
+Die Leselampe leuchtet ab Viertel vor fünf nur noch schwach.
+Soll ich den Wecker für Samstag um dreiundfünfzig Minuten verschieben?
+Der Stromspeicher im Keller ist zu neunundvierzig Prozent geladen.
+Für das Frühstück brauchen wir noch Haferflocken.
+Die Wiedergabe läuft seit neunzehn Uhr achtundzwanzig ohne Unterbrechung.
+Du hast zuletzt am Freitag Popmusik gehört.
+Um neunzehn Uhr zwölf schaltet das Haus automatisch in den Nachtmodus.
+Der Rauchmelder im Flur meldet einen niedrigen Batteriestand.
+Bis zum Sonnenuntergang bleiben noch dreizehn Minuten.
+Die kleine Leuchte links vom Bett blinkt seit achtzehn Minuten.
+In den letzten vier Stunden gab es keine Störungen.
+Die Verbindung im ersten Stock funktioniert jetzt wieder.
+Noch vierundzwanzig Minuten und vier Sekunden bis zum Ende.
+Ich kann die Wärmepumpe ab siebzehn Uhr wieder einschalten.
+Es fehlen noch vier Schrauben für das Regal.
+In Magdeburg sind es am Freitag früh morgens minus zwölf Grad.
+Du kannst das große Fenster im Badezimmer jetzt wieder schließen.
+Die Luftfeuchtigkeit im Flur liegt jetzt wieder bei siebenundachtzig Prozent.
+Die Leselampe leuchtet ab Viertel vor neun nur noch schwach.
+Die Durchsage wird in elf Sekunden wiederholt.
+Ich habe zwei verschiedene Geräte mit diesem Namen gefunden.
+Die nächste regelmäßige Erinnerung ist für Montag vorgesehen.
+Die Kanne reicht noch für zwei Tassen Kaffee.
+Die Anzeige leuchtet hellblau, sobald das Gerät bereit ist.
+Seit dreizehn Uhr achtundvierzig ist die Klappe am Gefrierfach nicht richtig zu.
+Der Lautsprecher im Badezimmer ist gerade mit deinem Handy verbunden.
+Die Waschmaschine startet am Samstag um sechs Uhr einunddreißig.
+Die Temperatur liegt in Mainz heute bei neun Grad.
+Soll nur das Licht beim Fernseher ausgehen oder die gesamte Beleuchtung?
+Die kleine Leuchte hinter dem Sofa blinkt seit einunddreißig Minuten.
+Ich habe das Licht beim Schuhregal wieder eingeschaltet.
+Ab neun Uhr gibt es frische Brötchen.
+Der nächste Neustart ist für Donnerstag um zwölf Uhr vierzig geplant.
+Um halb drei hat jemand an der Wohnungstür geklingelt.
+Die Reinigung startet jeden Freitag um Viertel nach eins.
+Die Eier brauchen noch fünf Minuten und dreiunddreißig Sekunden.
+Du kannst das Fenster wieder schließen, die Luft ist jetzt frisch.
+Denk bitte daran, am Sonntag noch Birnen mitzubringen.
+Ab acht Uhr gibt es frische Brötchen.
+Seit gestern Abend sind zwei Liter Regen pro Quadratmeter gefallen.
+Der Luftreiniger im Schlafzimmer läuft jetzt auf Stufe sechs.
+Der erste Frost wird für die Nacht zum Montag erwartet.
+Das Thermometer im Dachgeschoss zeigt sechzehn Komma eins Grad an.
+Ein Fenster im Wintergarten ist noch offen, die anderen sind geschlossen.
+Die Wohlfühltemperatur liegt im Dachgeschoss bei achtzehn Grad.
+Soll ich den Wecker für Donnerstag um siebenundvierzig Minuten verschieben?
+Die Eier brauchen noch vier Minuten und vierzehn Sekunden.
+Ich dimme das Licht links vom Bett in acht Sekunden langsam herunter.
+Im Gefrierfach sind es jetzt minus vierundzwanzig Grad.
+Die Bücher müssen bis Mittwoch zurück in die Bücherei.
+Die Waschmaschine startet am Samstag um vierzehn Uhr neunundvierzig.
+Die Heizung hat sich heute schon zwei Mal eingeschaltet.
+Die Lüftung bleibt für die nächsten neununddreißig Minuten ausgeschaltet.
+Für Dienstag ist in Hannover leichter Nieselregen angesagt.
+Am Samstag klingelt dein Wecker erst um sechs Uhr sechsunddreißig.
+Der Ruhemodus endet morgen früh um halb sieben.
+Der Staubsauger fährt seit Viertel vor sieben durch die Wohnung.
+Die Eier brauchen noch vier Minuten und neun Sekunden.
+In Kassel sind es am Sonntag früh morgens minus acht Grad.
+Der Ofen schaltet sich um halb vier automatisch ab.
+In zweiunddreißig Minuten zieht ein kräftiger Schauer über das Haus.
+Der Rauchmelder im Badezimmer meldet einen niedrigen Batteriestand.
+Ich habe sechs verschiedene Geräte mit diesem Namen gefunden.
+Dein Wecker klingelt in sechs Stunden und achtunddreißig Minuten.
+Du wolltest heute noch Quark besorgen.
+Der Ladestand ist inzwischen von fünfundsechzig auf dreiundsiebzig Prozent gestiegen.
+Ich spreche jetzt bis Viertel vor drei im Flüsterton.
+Möchtest du die Steckdose in der Garage wirklich ausschalten?
+Die Bücher müssen bis Donnerstag zurück in die Bücherei.
+Zwischen Lübeck und Frankfurt ziehen am frühen Abend dichte Wolken auf.
+Ich habe die Temperatur in der großen Küche für die nächsten sechs Stunden gesenkt.
+Möchtest du die Wiedergabe an der letzten Stelle fortsetzen?
+Soll die Heizung am Dienstag früher anspringen?
+In Kiel sind es zurzeit zwölf Grad, gegen Abend wird es etwas kühler.
+Die Aktualisierung ist zu zwölf Prozent abgeschlossen.
+Die Papiertonne wird am Freitag geleert.
+Der Sensor am Eingang sendet seit zwei Uhr keine neuen Werte.
+Das Licht im Gästezimmer ist auf rot eingestellt.
+In Bayreuth ist die gefühlte Temperatur fünf Grad niedriger als gestern.
+Im Gefrierfach sind es jetzt minus sechzehn Grad.
+Ich habe die Temperatur im Keller für die nächsten fünf Stunden gesenkt.
+Ich habe die Heizung im Arbeitszimmer auf vierundzwanzig Grad gestellt.
+An der Steckdose an der Treppe ist gerade kein Gerät angeschlossen.
+Ich halte die Wiedergabe im ersten Stock kurz an.
+Die Bürste muss nach vier weiteren Einsätzen gereinigt werden.
+Die Eier brauchen noch fünf Minuten und zwei Sekunden.
+Ich habe die Wetterstation in Hannover wieder mit dem Netzwerk verbunden.
+Das Gerät am Kopfende ist seit Mittwoch nicht mehr erreichbar.
+Der Teig für das Brot muss noch zweiunddreißig Minuten ruhen lassen.
+Der letzte Alarm wurde um halb acht ausgeschaltet.
+Die letzte Bewegung an der Treppe wurde heute um Viertel vor zwölf erkannt.
+Soll ich den Wecker für Mittwoch um achtunddreißig Minuten verschieben?
+Nach dem letzten Regen sind die Fenster auf der Westseite noch nass.
+Die Verbindung im Hobbyraum funktioniert jetzt wieder.
+In den letzten fünf Stunden gab es keine Störungen.
+Bis zum Ende des Ladevorgangs dauert es noch etwa fünfundzwanzig Minuten.
+Die Leuchte am Kopfende wurde noch nicht eingerichtet.
+Die Sonne geht heute in Gießen um Viertel vor fünf unter.
+Das Thermostat im Kinderzimmer lässt sich wieder von Hand einstellen.
+Es ist halb eins, draußen sind es zwei Grad.
+Der Staubsauger fährt seit Viertel nach zwei durch die Wohnung.
+Möchtest du am Samstag noch einmal daran erinnert werden?
+Du kannst den Fisch jetzt aus dem Ofen nehmen.
+Dein Tee zieht jetzt seit drei Minuten.
+Die Nachttischlampe bleibt noch dreiunddreißig Minuten an.
+Die Leselampe leuchtet ab fünf Uhr zweiundvierzig nur noch schwach.
+Ich spiele Klaviermusik jetzt auch in der großen Küche.
+Der Ventilator im Büro dreht sich jetzt langsamer.
+Die Lautstärke im ersten Stock beträgt fünfzehn Prozent.
+Der Staubsauger fährt seit halb sieben durch die Wohnung.
+Das Wetter in München ähnelt heute dem in Görlitz.
+Das Licht im Kinderzimmer ging zuletzt um Viertel nach sechs an.
+Ich kann die Helligkeit neben der Kommode in kleinen Schritten verändern.
+Das große Fenster im Wohnzimmer ist schon seit einer Stunde geöffnet.
+Für das Frühstück brauchen wir noch Müsli.
+Morgen früh gibt es in Chemnitz erst Nebel und später etwas Sonnenschein.
+Bei einhundertneunzig Grad braucht der Ofen etwas länger zum Vorheizen.
+Ich habe die Heizung in der Garage auf achtzehn Grad gestellt.
+Die Heizung in der Werkstatt läuft jetzt im Sparbetrieb.
+Ich habe die Musik um neunundsiebzig Prozent leiser gestellt.
+Das Wasser im Speicher hat sich um sechs Grad erwärmt.
+Ich habe die Musik um dreiundsechzig Prozent leiser gestellt.
+Für den Rest des Tages ist kein weiterer Regen angekündigt.
+In Nürnberg ist die Sonne heute um neun Uhr fünfzig aufgegangen.
+Möchtest du die verbleibende Zeit um dreizehn Minuten verlängern?
+Stell bitte am Donnerstag die gelbe Tonne vor das Haus.
+Hast du Mandeln schon auf die Liste geschrieben?
+Die Wiedergabe läuft seit neun Uhr einundfünfzig ohne Unterbrechung.
+An der Steckdose über der Spüle ist gerade kein Gerät angeschlossen.
+Für Trier rechne ich ab Viertel vor zehn mit kräftigem Regen.
+Das Gerät rechts neben dem Schrank ist seit Montag nicht mehr erreichbar.
+Das Nachtlicht rechts neben dem Schrank schaltet sich bei Bewegung automatisch ein.
+Am Samstag bleibt es rund um Bamberg voraussichtlich trocken.
+Ich kann die Wärmepumpe ab acht Uhr wieder einschalten.
+Die Wäsche ist in ungefähr dreizehn Minuten trocken.
+Das Fenster im ersten Stock wurde vor vierundfünfzig Minuten geschlossen.
+Der Himmel über Erfurt ist heute fast wolkenlos.
+Nach dem Gewitter gestern ist die Luft in Karlsruhe deutlich frischer.
+Ich spreche jetzt bis fünf Uhr achtzehn im Flüsterton.
+Ich konnte das Gerät im Dachgeschoss auch beim zweiten Versuch nicht erreichen.
+Die kleine Leuchte über der Spüle blinkt seit neunundvierzig Minuten.
+Die Leistung ist auf vierhundertfünfzig Watt begrenzt.
+Die Verbindung war für neun Sekunden unterbrochen.
+Das Licht im Dachgeschoss ging zuletzt um achtzehn Uhr elf an.
+Die Wohlfühltemperatur liegt im Wohnzimmer bei vierundzwanzig Grad.
+Soll ich deine Lieblingsmusik für fünfunddreißig Minuten abspielen?
+Die Kaffeemaschine ist am Sonntag ab halb neun betriebsbereit.
+Du kannst die Wäsche aus dem Trockner nehmen und zusammenlegen.
+Soll nur das Licht am Spiegel ausgehen oder die gesamte Beleuchtung?
+Bis einundzwanzig Uhr fünfundvierzig sind es noch genau neunundfünfzig Minuten.
+Du kannst das große Fenster im Keller jetzt wieder schließen.
+Ich habe das Licht im Durchgang wieder eingeschaltet.
+Der Akku deines Fahrrads hat noch zweiundsechzig Prozent.
+Die kleine Leuchte am Schreibtisch blinkt seit vierunddreißig Minuten.
+Am Montag kommt die Müllabfuhr schon um halb zwölf.
+Die Lüftung bleibt für die nächsten siebenundzwanzig Minuten ausgeschaltet.
+Auf welchem Lautsprecher soll ich klassische Musik abspielen?
+Die Lichterkette rechts neben dem Schrank geht an, sobald es dunkel wird.
+Die Batterie im Rauchmelder oben im Flur muss bald gewechselt werden.
+Die Waschmaschine startet am Mittwoch um sieben Uhr dreiundzwanzig.
+Heute weht ein schwacher Wind aus Norden.
+Bei elf Grad ist heute in Regensburg kaum Wind zu spüren.
+Der Bewegungsmelder hinter der Garage reagiert wieder auf Bewegung.
+Die Lampe am Bücherregal hat sich um vierzehn Uhr zehn von selbst eingeschaltet.
+Ich erinnere dich am Sonntag an Gurken.
+Ich habe zuletzt am Donnerstag eine Sicherungskopie erstellt.
+Die Sonne ist schon untergegangen, aber draußen ist es noch hell.
+Ich habe zuletzt am Samstag eine Sicherungskopie erstellt.
+Heute ist es in der Wohnung etwas wärmer als gestern.
+Auf der Einkaufsliste stehen noch Salz und Olivenöl.
+Das Nachtlicht im Durchgang schaltet sich bei Bewegung automatisch ein.
+Die Temperatur im Schlafzimmer ist über Nacht um zwei Grad gesunken.
+Die Verbindung war für neununddreißig Sekunden unterbrochen.
+Die Waschmaschine startet am Mittwoch um halb zehn.
+Der letzte Messwert ist von neunzehn Uhr vierundfünfzig.
+Vor der Haustür wurden zwei Pakete abgelegt.
+Die neue Version steht ab Montag zum Herunterladen bereit.
+Ich habe das Radio leiser gestellt, damit du in Ruhe telefonieren kannst.
+Der Wind kommt in Aachen zurzeit aus Nordosten.
+Ich kann die Erinnerung am Montag um vierzehn Uhr einundvierzig wiederholen.
+Für Bayreuth wurde am Nachmittag eine Unwetterwarnung herausgegeben.
+Für Regensburg wurde am Nachmittag eine Unwetterwarnung herausgegeben.
+Die Heizung schaltet sich aus, sobald du das Fenster öffnest.
+Die Lampe über der Spüle ist noch an, obwohl es draußen schon hell ist.
+Für morgen habe ich Olivenöl vorgemerkt.
+Soll ich im Büro auf Flüstern umschalten?
+Soll nur das Licht beim Schuhregal ausgehen oder die gesamte Beleuchtung?
+Auf welchem Lautsprecher soll ich Jazz abspielen?
+Der Ventilator im Erdgeschoss dreht sich jetzt langsamer.
+Am Samstag kommt die Müllabfuhr schon um vierzehn Uhr sechsundzwanzig.
+Der letzte Messwert ist von elf Uhr einundvierzig.
+Für das Abendessen fehlen noch Äpfel und Spülmittel.
+Das Fenster im Hauswirtschaftsraum ist schon seit zwölf Minuten gekippt.
+Ich habe die Dauer von zwei auf dreißig Minuten geändert.
+Die Haustür verriegelt sich in siebzehn Sekunden.
+Die Solaranlage liefert im Augenblick fünfhundert Watt.
+Vor der Haustür wurden sechs Pakete abgelegt.
+Der Schlüssel hängt links vom Bett.
+Du kannst die Pizza jetzt aus dem Ofen nehmen.
+Am Samstag klingelt dein Wecker erst um fünf Uhr vierundfünfzig.
+Die Lampe am Bücherregal ist noch an, obwohl es draußen schon hell ist.
+Der Wind hat gegen siebzehn Uhr fünfzehn merklich nachgelassen.
+Noch fünfundvierzig Minuten und drei Sekunden bis zum Ende.
+Das Gewitter hat sich über Mannheim schon wieder aufgelöst.
+In Bochum ist die gefühlte Temperatur zwei Grad niedriger als gestern.
+Die Durchsage wird in drei Sekunden wiederholt.
+Der erste Frost wird für die Nacht zum Dienstag erwartet.
+Der Bewegungsmelder im Hobbyraum hat gerade eine Bewegung erkannt.
+Die nächste regelmäßige Erinnerung ist für Freitag vorgesehen.
+Ich halte die Wiedergabe im Hobbyraum kurz an.
+Dein Wecker klingelt in fünf Stunden und zweiundvierzig Minuten.
+Mein letzter Versuch hat leider nicht funktioniert.
+Das Wetter in Greifswald ähnelt heute dem in Koblenz.
+Der Wind hat gegen sechzehn Uhr fünfzig merklich nachgelassen.
+Der Stromspeicher im Keller ist zu fünfundzwanzig Prozent geladen.
+Ich lasse das Radio noch vierundvierzig Minuten laufen.
+Für die Pause stelle ich den Timer auf siebzehn Minuten.
+Es fehlen noch sechs Schrauben für das Regal.
+Die Lampe über dem Esstisch lässt sich gerade nicht dimmen.
+Seit Viertel vor vier ist im Kinderzimmer kein Licht mehr an.
+Der Filter wurde am Montag gewechselt.
+Das Fenster im ersten Stock ist schon seit sechsundvierzig Minuten gekippt.
+Die Solaranlage liefert im Augenblick dreihundert Watt.
+Die Deckenlampe im Treppenhaus leuchtet jetzt in einem warmen Farbton.
+Die Nachttischlampe bleibt noch vierzehn Minuten an.
+Noch neunundvierzig Minuten und fünfzehn Sekunden bis zum Ende.
+Der Kühlschrank war für zehn Sekunden offen.
+Die Verbindung in der Werkstatt funktioniert jetzt wieder.

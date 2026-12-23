@@ -1,0 +1,37 @@
+# Build outputs, release artifacts and local tools
+/target/
+/dist/
+/.cross/
+/.build-supply/
+/.zig*/
+/.gitlab-ci-local*/
+/.venv/
+/vendor/
+/.cargo/config.toml
+.ruff_cache/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.wav
+!examples/alltag.wav
+!examples/hauch.wav
+
+# Local project notes and historical benchmark report
+/AUFTRAG.md
+/STATUS.md
+/BERICHT.md
+/referenz/PRUEFUNG.md
+
+# Private training data, checkpoints and experiments
+/.venv-trainer/
+/corpus/
+/runs/
+*.pt
+*.pth
+*.npz
+!referenz/Vivian-HA/vivian-int8.npz
+train.jsonl
+dev.jsonl
+test.jsonl

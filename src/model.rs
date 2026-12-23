@@ -1,0 +1,373 @@
+use crate::audio::Synth;
+use serde_json::Value;
+use std::collections::HashMap;
+
+pub type Features = Vec<[usize; 7]>;
+struct Tensor {
+    v: Vec<f32>,
+    rows: usize,
+    k: usize,
+}
+pub struct Model {
+    weights: HashMap<String, Tensor>,
+    synth: Synth,
+    profile: bool,
+    #[cfg(test)]
+    trace: Option<usize>,
+}
+// SiLU and GELU only need exp within ±80. Reduce the argument to
+// ±ln(2)/2 and use a seventh-order Taylor polynomial and an exact power of two.
+// This avoids a separate libm call for each channel.
+#[inline(always)]
+fn exp_small(x: f32) -> f32 {
+    let x = x.clamp(-80., 80.);
+    let n = (x * std::f32::consts::LOG2_E + 12582912.) - 12582912.;
+    let r = (x - n * 0.6933594) + n * 0.00021219444;
+    let p = 1.
+        + r * (1.
+            + r * (0.5
+                + r * (1. / 6. + r * (1. / 24. + r * (1. / 120. + r * (1. / 720. + r / 5040.))))));
+    p * f32::from_bits((n + 12583039.).to_bits() << 23)
+}
+#[inline(always)]
+fn apply(x: &mut [f32], gelu: bool) {
+    for v in x {
+        let a = *v;
+        let z = if gelu {
+            1.5957692 * a * (1. + 0.044715 * a * a)
+        } else {
+            a
+        };
+        *v = a / (1. + exp_small(-z));
+    }
+}
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn wide(x: &mut [f32], gelu: bool) {
+    apply(x, gelu)
+}
+fn activate(mut x: Vec<f32>, gelu: bool) -> Vec<f32> {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+        // SAFETY: both CPU features were checked.
+        unsafe { wide(&mut x, gelu) };
+        return x;
+    }
+    apply(&mut x, gelu);
+    x
+}
+#[test]
+fn activation_accuracy() {
+    for i in -80000..=80000 {
+        let x = i as f32 / 1000.;
+        assert!((exp_small(x) / x.exp() - 1.).abs() < 4e-7, "{x}");
+    }
+}
+impl Model {
+    pub fn new(meta: &Value) -> Self {
+        let mut data = &include_bytes!("../assets/model.bin")[..];
+        let mut weights = HashMap::new();
+        for layer in meta["layers"].as_array().unwrap() {
+            let key = layer[0].as_str().unwrap();
+            let shape: Vec<_> = layer[1]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_u64().unwrap() as usize)
+                .collect();
+            let rows = shape[0];
+            let mut v: Vec<_> = data[..rows * 4]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|p| f32::from_le_bytes(*p))
+                .collect();
+            data = &data[rows * 4..];
+            if shape.len() > 1 {
+                let d = shape[1..].iter().product::<usize>();
+                let size = d * rows;
+                v = data[..size]
+                    .chunks_exact(d)
+                    .zip(v)
+                    .flat_map(|(row, s)| row.iter().map(move |&a| a as i8 as f32 * s))
+                    .collect();
+                data = &data[size..];
+            }
+            // Store depthwise filter coefficients contiguously at each time step for SIMD.
+            if shape.len() == 3 && shape[1] == 1 {
+                let old = v.clone();
+                for i in 0..rows {
+                    for j in 0..shape[2] {
+                        v[j * rows + i] = old[i * shape[2] + j];
+                    }
+                }
+            }
+            weights.insert(
+                key.to_string(),
+                Tensor {
+                    v,
+                    rows,
+                    k: *shape.get(2).unwrap_or(&1),
+                },
+            );
+        }
+        assert!(data.is_empty());
+        Self {
+            weights,
+            synth: Synth::new(),
+            profile: std::env::var_os("VIVIAN_PROFILE").is_some(),
+            #[cfg(test)]
+            trace: None,
+        }
+    }
+    fn w(&self, k: &str) -> &[f32] {
+        &self.weights[k].v
+    }
+    fn check(&self, _k: &str, x: Vec<f32>) -> Vec<f32> {
+        #[cfg(test)]
+        if let Some(m) = self.trace {
+            crate::audio::compare(m, _k, &x, 65.)
+        }
+        x
+    }
+    fn norm(&self, x: &[f32], key: &str) -> Vec<f32> {
+        let w = self.w(&format!("{key}.weight"));
+        let b = self.w(&format!("{key}.bias"));
+        let d = w.len();
+        let mut y = x.to_vec();
+        for row in y.chunks_exact_mut(d) {
+            let mean = row.iter().sum::<f32>() / d as f32;
+            let var = row.iter().map(|a| (a - mean) * (a - mean)).sum::<f32>() / d as f32;
+            let inv = (var + 1e-5).sqrt().recip();
+            for i in 0..d {
+                row[i] = (row[i] - mean) * inv * w[i] + b[i]
+            }
+        }
+        self.check(key, y)
+    }
+    fn linear(&self, x: &[f32], key: &str) -> Vec<f32> {
+        self.conv(x, key, 1)
+    }
+    fn conv(&self, x: &[f32], key: &str, dilation: usize) -> Vec<f32> {
+        let w = &self.weights[&format!("{key}.weight")];
+        let b = self.w(&format!("{key}.bias"));
+        let n = w.rows;
+        let k = w.v.len() / n;
+        let dw = w.k > 1 && k == w.k;
+        let channels = if dw { n } else { k / w.k };
+        assert_eq!(x.len() % channels, 0);
+        let m = x.len() / channels;
+        let mut y = vec![0.; m * n];
+        if dw {
+            for t in 0..m {
+                for s in 0..k {
+                    let pos = (t + s).wrapping_sub(k / 2);
+                    if pos < m {
+                        let row = &mut y[t * n..(t + 1) * n];
+                        let input = &x[pos * n..(pos + 1) * n];
+                        let weights = &w.v[s * n..(s + 1) * n];
+                        for i in 0..n {
+                            row[i] += input[i] * weights[i]
+                        }
+                    }
+                }
+            }
+        } else {
+            // Compute convolution as a matrix product with window columns in time order.
+            let mut buf;
+            let stride = if dilation == 1 { channels } else { k };
+            let a = if w.k == 1 {
+                x
+            } else if dilation == 1 {
+                // Overlapping windows share one padded copy.
+                buf = vec![0.; (m + w.k - 1) * channels];
+                let start = w.k / 2 * channels;
+                buf[start..start + x.len()].copy_from_slice(x);
+                &buf
+            } else {
+                buf = vec![0.; m * k];
+                for (t, row) in buf.chunks_exact_mut(k).enumerate() {
+                    for (s, chunk) in row.chunks_exact_mut(channels).enumerate() {
+                        let pos = (t + s * dilation).wrapping_sub((w.k / 2) * dilation);
+                        if pos < m {
+                            chunk.copy_from_slice(&x[pos * channels..(pos + 1) * channels]);
+                        }
+                    }
+                }
+                &buf
+            };
+            // SAFETY: a holds m windows of width k, w is n×k and y is a separate m×n buffer.
+            unsafe {
+                matrixmultiply::sgemm(
+                    m,
+                    k,
+                    n,
+                    1.,
+                    a.as_ptr(),
+                    stride as isize,
+                    1,
+                    w.v.as_ptr(),
+                    1,
+                    k as isize,
+                    0.,
+                    y.as_mut_ptr(),
+                    n as isize,
+                    1,
+                )
+            }
+        }
+        for row in y.chunks_exact_mut(n) {
+            for (a, b) in row.iter_mut().zip(b) {
+                *a += b;
+            }
+        }
+        self.check(key, y)
+    }
+    fn layers(&self, mut x: Vec<f32>, key: &str) -> Vec<f32> {
+        for (i, d) in [1, 2, 4, 1].into_iter().enumerate() {
+            let k = format!("{key}.{i}");
+            let z = self.conv(
+                &self.norm(&x, &format!("{k}.norm")),
+                &format!("{k}.conv"),
+                d,
+            );
+            let y = self.linear(&activate(z, false), &format!("{k}.out.2"));
+            for (a, b) in x.iter_mut().zip(y) {
+                *a += b;
+            }
+        }
+        x
+    }
+    fn acoustic(&self, inp: &Features, mode: usize) -> (Vec<f32>, Vec<f32>) {
+        let style = &self.w("text.style.weight")[mode * 112..][..112];
+        let other: Vec<_> = inp
+            .iter()
+            .flat_map(|r| r[2..].iter().map(|&v| v as f32))
+            .collect();
+        let mut h = self.linear(&other, "text.other");
+        for (row, r) in h.as_chunks_mut::<112>().0.iter_mut().zip(inp) {
+            let p = &self.w("text.phoneme.weight")[r[0] * 112..];
+            let s = &self.w("text.stress.weight")[r[1] * 112..];
+            for i in 0..112 {
+                row[i] = p[i] + 0.35 * s[i] + row[i] + 0.4 * style[i];
+            }
+        }
+        let h = self.layers(h, "text.text");
+        let hidden = self.linear(&self.norm(&h, "text.dur.0"), "text.dur.1");
+        let dur = self.linear(&activate(hidden, false), "text.dur.3");
+        let mut total = 0f64;
+        let mut frames = Vec::new();
+        for (i, v) in dur.into_iter().enumerate() {
+            let start = total.round_ties_even() as usize;
+            total += (v + 1.6)
+                .clamp(0., 3.8)
+                .exp_m1()
+                .max((inp[i][0] > 3) as u8 as f32) as f64;
+            let width = total.round_ties_even() as usize - start;
+            let w = width as f32;
+            for j in 0..width {
+                let l = j as f32 + 0.5;
+                frames.extend((0..112).map(|a| h[112 * i + a] + style[a] * 0.3));
+                frames.extend([
+                    l / w - 0.5,
+                    w.ln() - 0.5,
+                    l.min(8.) / 8.,
+                    (w - l).min(8.) / 8.,
+                ]);
+            }
+        }
+        let y = self.layers(self.linear(&frames, "text.frame"), "text.spectral");
+        let out = self.linear(&self.norm(&y, "text.out.0"), "text.out.1");
+        let mut f = Vec::new();
+        let mut z = Vec::new();
+        for r in out.as_chunks::<82>().0 {
+            let voiced = r[80] > 0.;
+            let logf = r[81].clamp(-2.5, 2.5);
+            f.push(if voiced { 200. * (logf / 5.).exp() } else { 0. });
+            z.extend_from_slice(&r[..80]);
+            z.extend([
+                voiced as u8 as f32,
+                if voiced { logf } else { 0. },
+                mode as f32,
+            ]);
+        }
+        for key in ["adapter.net.0", "adapter.net.2"] {
+            z = activate(self.linear(&z, key), false)
+        }
+        (self.linear(&z, "adapter.net.4"), self.check("f0", f))
+    }
+    // SourceFilterHead2, Paradee by Sahil Mahendrakar, Apache-2.0.
+    fn head(&self, z: &[f32]) -> (Vec<f32>, Vec<f32>) {
+        let mut h = self.norm(&self.linear(z, "kopf.inp"), "kopf.norm0");
+        for i in 0..4 {
+            let k = format!("kopf.blocks.{i}");
+            let v = self.norm(&self.linear(&h, &format!("{k}.dw")), &format!("{k}.norm"));
+            let a = self.linear(&v, &format!("{k}.pw1"));
+            let b = self.linear(&activate(a, true), &format!("{k}.pw2"));
+            let gamma = self.w(&format!("{k}.gamma"));
+            for (j, a) in h.iter_mut().enumerate() {
+                *a += gamma[j % 160] * b[j]
+            }
+        }
+        let h = self.norm(&h, "kopf.norm1");
+        (self.linear(&h, "kopf.out"), self.linear(&h, "kopf.out_b"))
+    }
+    pub fn render(&self, inp: &Features, night: bool, seed: usize) -> Vec<f32> {
+        use std::time::Instant;
+        let t = Instant::now();
+        let (z, f) = self.acoustic(inp, night as usize);
+        let a = Instant::now();
+        let (o, b) = self.head(&z);
+        let h = Instant::now();
+        let y = self.synth.render(&f, &o, &b, seed);
+        if self.profile {
+            eprintln!(
+                "{} Frames, Akustik {:?}, Kopf {:?}, Spektrum {:?}",
+                f.len(),
+                a - t,
+                h - a,
+                h.elapsed()
+            )
+        }
+        y
+    }
+}
+#[test]
+#[ignore = "tools/export.py"]
+fn layers() {
+    let mut model = Model::new(&crate::meta());
+    for mode in 0..2 {
+        model.trace = Some(mode);
+        let inp = crate::audio::vector(mode, "input")
+            .as_chunks::<7>()
+            .0
+            .iter()
+            .map(|r| std::array::from_fn(|i| r[i] as usize))
+            .collect();
+        let y = model.render(&inp, mode == 1, 19);
+        crate::audio::compare(mode, "audio", &y, 40.);
+    }
+}
+
+#[test]
+fn embedded_voice() {
+    let meta = crate::meta();
+    let model = Model::new(&meta);
+    let vocab = meta["vocab"].as_object().unwrap();
+    assert_eq!(model.weights["text.phoneme.weight"].rows, vocab.len());
+    for (id, symbol) in ["<pad>", "<unk>", "<start>", "<ende>"].iter().enumerate() {
+        assert_eq!(vocab[*symbol], id);
+    }
+    for (name, width) in [
+        ("text.style.weight", 2),
+        ("text.out.1.weight", 82),
+        ("adapter.net.4.weight", 128),
+        ("kopf.out.weight", 1282),
+    ] {
+        assert_eq!(model.weights[name].rows, width);
+    }
+    assert!(model
+        .weights
+        .values()
+        .all(|w| w.v.iter().all(|a| a.is_finite())));
+}
