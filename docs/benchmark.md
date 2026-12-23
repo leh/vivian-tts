@@ -8,6 +8,40 @@ in the extracted package to compare one and two threads on the device.
 server for each setting, warms it up and compares the complete PCM streams.
 It measures from sending each request through receipt of audio-stop.
 
+### ARM64 spectral synthesis
+
+The ARM64 kernel interpolates four FFT bins at a time. Each group uses a
+precomputed byte mask to select adjacent coefficients from eight mel bands.
+Voiced frames also mix the complex spectra in groups of four. Phase rotation
+keeps its original sequential rounding. The last of 301 main bins uses the
+scalar path. The 76 burst bins fill complete groups.
+
+We compared against `d0c20d6` on an Apple M3 Pro running ARM64 Linux with
+a two-CPU quota and 512 MiB of memory. Each server used a persistent Wyoming
+connection and `VIVIAN_PROFILE=1`. We rotated server order after every text,
+discarded four warm-ups and timed 146 requests per workload and build.
+One-thread runs also included a variant that normalized after noise mixing.
+Times below are in milliseconds. Spectrum is the server's median time in
+spectral synthesis. Total includes sending the request through audio-stop.
+
+| Threads | Workload | Spectrum before | Spectrum after | Total median before | Total median after | Total P95 before | Total P95 after |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | Clock | 2.275 | 2.049 | 7.226 | 6.936 | 9.267 | 8.892 |
+| 1 | Long sentence | 9.084 | 8.417 | 25.229 | 24.444 | 28.501 | 27.970 |
+| 2 | Clock | 1.477 | 1.359 | 5.168 | 4.995 | 7.287 | 7.607 |
+| 2 | Long sentence | 5.424 | 5.057 | 15.132 | 14.706 | 16.222 | 15.739 |
+
+The two-thread clock P95 also increased in a 400-request profiled run
+(6.181 to 6.453 ms). With profiling disabled over 600 requests the median
+fell from 4.849 to 4.761 ms and P95 from 6.164 to 5.809 ms. Tail latency
+therefore needs further measurement on the target device.
+
+The previous single-thread build and new two-thread build produced identical
+PCM for all 1,249 inputs. ARM64 tests compare interpolation and complex mixing
+bit for bit against the scalar formulas, including near-zero magnitudes and
+the last bin. The package also passed the Cortex-A72 and A76 emulation checks.
+These timings do not establish Raspberry Pi performance.
+
 ### ARM64 NEON projections
 
 We compared the NEON kernel with `e6c8466` in an ARM64 Linux container

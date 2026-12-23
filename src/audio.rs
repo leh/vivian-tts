@@ -35,6 +35,47 @@ fn noise(n: usize, seed: usize) -> Vec<f32> {
     x
 }
 
+struct Mix<'a> {
+    window: &'a Window,
+    row: &'a [f32],
+    extra: &'a [Vec<C>],
+    noise_gain: &'a [f32],
+    harmonic_gain: &'a [f32],
+    turn: C,
+}
+
+impl Mix<'_> {
+    fn apply(&self, base: &mut [C]) {
+        #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+        let (start, rot) = self.groups(base);
+        #[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
+        let (start, rot) = (0, C::new(1., 0.));
+        self.scalar(base, start, rot);
+    }
+
+    fn scalar(&self, base: &mut [C], start: usize, mut rot: C) {
+        for (i, (&(j, t), y)) in self.window.map.iter().zip(base).enumerate().skip(start) {
+            let g = |k: usize| {
+                let a = j + 80 * k;
+                self.row[a] * (1. - t) + self.row[a + 1] * t
+            };
+            for (k, signal) in self.extra.iter().take(4).enumerate() {
+                *y += signal[i] * g(4 + k)
+            }
+            let u = C::new(g(1), g(2));
+            *y = *y * self.noise_gain[i]
+                + self.extra[4][i]
+                    * self.harmonic_gain[i]
+                    * (u / u.norm_sqr().sqrt().max(1e-4))
+                    * rot;
+            rot *= self.turn;
+        }
+    }
+}
+
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+mod mixing;
+
 struct Window {
     n: usize,
     hop: usize,
@@ -42,6 +83,8 @@ struct Window {
     divisors: [Vec<f32>; 3],
     cache: [Vec<NoiseFrame>; 2],
     map: Vec<(usize, f32)>,
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    groups: Vec<mixing::Group>,
     fft: std::sync::Arc<dyn realfft::RealToComplex<f32>>,
     inv: std::sync::Arc<dyn realfft::ComplexToReal<f32>>,
 }
@@ -68,7 +111,7 @@ impl Window {
                 })
                 .collect()
         });
-        let map = (0..=n / 2)
+        let map: Vec<_> = (0..=n / 2)
             .map(|i| {
                 let a = (24000. * i as f32 / n as f32 / 700.).ln_1p() / (12000f32 / 700.).ln_1p()
                     * (bands - 1) as f32;
@@ -81,6 +124,8 @@ impl Window {
             hop,
             win,
             divisors,
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            groups: mixing::Group::build(&map, bands),
             map,
             cache: Default::default(),
             fft: p.plan_fft_forward(n),
@@ -133,6 +178,7 @@ impl Window {
             fft,
             inv,
             cache,
+            ..
         } = self;
         let (n, hop) = (*n, *hop);
         let mut frame = vec![0.; n];
@@ -207,11 +253,14 @@ impl Window {
                 0.
             };
             let turn = C::from_polar(1., step);
-            let mut rot = C::new(1., 0.);
             // Interpolate first so the exponential loop can run on contiguous lanes.
             let (noise_gain, harmonic_gain) = gains.split_at_mut(map.len());
             let interpolate = |dst: &mut [f32], offset: usize| {
-                for (gain, &(j, t)) in dst.iter_mut().zip(map) {
+                #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                let start = mixing::interpolate(dst, &row[offset..], &self.groups);
+                #[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
+                let start = 0;
+                for (gain, &(j, t)) in dst[start..].iter_mut().zip(&map[start..]) {
                     let a = offset + j;
                     *gain = row[a] * (1. - t) + row[a + 1] * t;
                 }
@@ -222,27 +271,18 @@ impl Window {
             interpolate(noise_gain, if burst { 0 } else { 3 * 80 });
             if voiced {
                 interpolate(harmonic_gain, 0);
-            }
-            for (i, (&(j, t), y)) in map.iter().zip(base.iter_mut()).enumerate() {
-                let g = |k: usize| {
-                    let a = j + 80 * k;
-                    row[a] * (1. - t) + row[a + 1] * t
+                let mix = Mix {
+                    window: self,
+                    row,
+                    extra,
+                    noise_gain,
+                    harmonic_gain,
+                    turn,
                 };
-                let gain = noise_gain[i];
-                if voiced {
-                    for (k, signal) in extra.iter().take(4).enumerate() {
-                        *y += signal[i] * g(4 + k)
-                    }
-                    let u = C::new(g(1), g(2));
-
-                    *y = *y * gain
-                        + extra[4][i]
-                            * harmonic_gain[i]
-                            * (u / u.norm_sqr().sqrt().max(1e-4))
-                            * rot;
-                    rot *= turn;
-                } else {
-                    *y *= gain;
+                mix.apply(base);
+            } else {
+                for (y, gain) in base.iter_mut().zip(noise_gain) {
+                    *y *= *gain;
                 }
             }
             base[0].im = 0.;
