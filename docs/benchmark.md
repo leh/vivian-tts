@@ -8,6 +8,36 @@ in the extracted package to compare one and two threads on the device.
 server for each setting, warms it up and compares the complete PCM streams.
 It measures from sending each request through receipt of audio-stop.
 
+### Bounded excitation buffers and FFT scheduling
+
+The five pitch-dependent channels used to require 480,000 bytes per second
+of speech. Each worker now stores eight pitch frames per channel (48,000
+bytes total) and retains two when advancing. The noise track and final
+output still scale with segment length. The same worker now handles both
+FFT window sizes for its part of the output. The 150-sample burst window
+adds each completed hop directly to the result and keeps 75 pending samples.
+Phase interpolation uses one pair of pitch samples per half frame.
+
+Compared with `f11fee9` on an Apple M3 Pro running ARM64 Linux with two CPUs
+and 512 MiB of memory, the following medians cover 146 requests per workload
+and build after four warm-ups. We alternated server order for every text on
+persistent Wyoming connections. Spectrum includes excitation, both FFT
+stages and overlap-add, timed with `VIVIAN_PROFILE=1`. All times are in ms.
+
+| Threads | Workload | Spectrum before | Spectrum after | Total before | Total after | P95 before | P95 after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | Clock | 2.012 | 1.974 | 6.861 | 6.853 | 8.727 | 8.746 |
+| 1 | Long sentence | 8.089 | 7.841 | 23.848 | 23.647 | 25.089 | 24.605 |
+| 2 | Clock | 1.258 | 1.145 | 4.611 | 4.506 | 5.650 | 5.531 |
+| 2 | Long sentence | 4.929 | 4.494 | 14.354 | 13.953 | 15.140 | 14.622 |
+
+In three separate alternating runs of 20 requests with two threads and
+profiling disabled, the median peak RSS fell from 29.4 to 27.0 MiB for
+`--workload long` and from 30.5 to 29.0 MiB for `--workload mixed`.
+Median response time for the mixed workload fell from 34.66 to 33.80 ms.
+The previous single-thread and new two-thread builds produced identical PCM
+for all 1,249 inputs. Timings on Raspberry Pi hardware remain unverified.
+
 ### ARM64 spectral synthesis
 
 The ARM64 kernel interpolates four FFT bins at a time. Each group uses a

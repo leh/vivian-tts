@@ -138,34 +138,11 @@ impl Window {
         }
     }
 
-    fn overlap(
+    fn region<const BURST: bool>(
         &self,
-        signals: &[Vec<f32>],
+        source: &Source,
         out: &mut [f32],
         coef: &[f32],
-        f0: &[f32],
-        seed: usize,
-        parallel: bool,
-    ) {
-        let render = |dst: &mut [f32], offset| self.region(signals, dst, coef, f0, seed, offset);
-        if parallel {
-            let mid = out.len() / 2;
-            let (left, right) = out.split_at_mut(mid);
-            std::thread::scope(|scope| {
-                scope.spawn(|| render(right, mid));
-                render(left, 0);
-            });
-        } else {
-            render(out, 0);
-        }
-    }
-
-    fn region(
-        &self,
-        signals: &[Vec<f32>],
-        out: &mut [f32],
-        coef: &[f32],
-        f0: &[f32],
         seed: usize,
         offset: usize,
     ) {
@@ -183,16 +160,19 @@ impl Window {
         let (n, hop) = (*n, *hop);
         let mut frame = vec![0.; n];
         let mut scratch = vec![C::default(); fft.get_scratch_len().max(inv.get_scratch_len())];
-        let mut spec = vec![vec![C::default(); n / 2 + 1]; signals.len()];
-        let len = signals[0].len();
+        let mut spec = vec![vec![C::default(); n / 2 + 1]; if BURST { 1 } else { 6 }];
+        let len = source.noise.len();
+        let f0 = source.f0;
         let end = offset + out.len();
-        let burst = n == 150;
+        debug_assert_eq!(BURST, n == 150);
+        debug_assert!(offset.is_multiple_of(hop) && out.len().is_multiple_of(hop));
+        let mut pending = [0.; 75];
         let bank = if (19..=20).contains(&seed) {
             &cache[seed - 19][..]
         } else {
             &[]
         };
-        let stride = if burst { 24 } else { 641 };
+        let stride = if BURST { 24 } else { 641 };
         assert_eq!(coef.len(), stride * (len / hop));
 
         let mut gains = vec![0.; map.len() * 2];
@@ -200,41 +180,62 @@ impl Window {
         // its samples. Shared boundary frames retain the same addition order.
         let first = (offset + hop).saturating_sub(n / 2) / hop;
         let last = ((end - 1 + n / 2) / hop).min(len / hop);
+        let mut excitation = Excitation::new((first * hop).saturating_sub(n / 2) / 300);
         for r in first..=last {
             let center = r * hop;
             let lo = center.saturating_sub(n / 2);
             let hi = len.min(center + n / 2);
-            let voiced = !burst && f0[lo / 300..hi.div_ceil(300)].iter().any(|&v| v > 10.);
+            let voiced = !BURST && f0[lo / 300..hi.div_ceil(300)].iter().any(|&v| v > 10.);
             let interior = center >= n / 2 && center + n / 2 <= len;
             // Burst input is reversed. Its offset in the fixed bank counts
             // from the end of this segment. Reflected edges depend on length.
-            let index = if burst { len / hop - r } else { r };
+            let index = if BURST { len / hop - r } else { r };
             // Even long segments start with the same four seconds of noise.
-            let bank_end = if burst { len - lo } else { hi };
+            let bank_end = if BURST { len - lo } else { hi };
             let mut slot = if interior && bank_end <= BANK_SAMPLES {
                 bank.get(index)
             } else {
                 None
             };
-            for (x, z) in signals
-                .iter()
-                .zip(&mut spec)
-                .take(if voiced { 6 } else { 1 })
-            {
+            if !BURST {
+                excitation.prepare(source, hi);
+            }
+            for (channel, z) in spec.iter_mut().take(if voiced { 6 } else { 1 }).enumerate() {
+                let (x, origin) = if channel == 0 {
+                    (source.noise, 0)
+                } else {
+                    (
+                        excitation.channels[channel - 1].as_slice(),
+                        excitation.start * 300,
+                    )
+                };
                 // Only the first channel is independent of the pitch contour.
                 let entry = slot.take();
                 if let Some(saved) = entry.and_then(OnceLock::get) {
                     z.copy_from_slice(saved);
                     continue;
                 }
-                if interior {
-                    for ((a, b), w) in frame.iter_mut().zip(&x[lo..hi]).zip(win) {
+                if interior && BURST {
+                    for ((a, b), w) in frame
+                        .iter_mut()
+                        .zip(x[len - hi..len - lo].iter().rev())
+                        .zip(win)
+                    {
+                        *a = b * w;
+                    }
+                } else if interior {
+                    for ((a, b), w) in frame.iter_mut().zip(&x[lo - origin..hi - origin]).zip(win) {
                         *a = b * w;
                     }
                 } else {
                     for i in 0..n {
                         let j = (center + i).abs_diff(n / 2);
-                        frame[i] = x[if j >= len { 2 * len - 2 - j } else { j }] * win[i];
+                        let j = if j >= len {
+                            (2 * len - 2).abs_diff(j)
+                        } else {
+                            j
+                        };
+                        frame[i] = x[if BURST { len - 1 - j } else { j - origin }] * win[i];
                     }
                 }
                 fft.process_with_scratch(&mut frame, z, &mut scratch)
@@ -268,7 +269,7 @@ impl Window {
                     *v = crate::model::exp_small(v.min(6.));
                 }
             };
-            interpolate(noise_gain, if burst { 0 } else { 3 * 80 });
+            interpolate(noise_gain, if BURST { 0 } else { 3 * 80 });
             if voiced {
                 interpolate(harmonic_gain, 0);
                 let mix = Mix {
@@ -289,10 +290,30 @@ impl Window {
             base[n / 2].im = 0.;
             inv.process_with_scratch(base, &mut frame, &mut scratch)
                 .unwrap();
-            for j in lo.max(offset)..hi.min(end) {
-                let i = j + n / 2 - center;
-                out[j - offset] += frame[i] * win[i];
+            if BURST {
+                // A 150-sample burst window covers exactly two hops. Finish
+                // the previous hop before retaining the second half of this one.
+                if r > first {
+                    let dst = &mut out[center - offset - 75..center - offset];
+                    for i in 0..75 {
+                        dst[i] += (pending[i] + frame[i] * win[i]) / divisors[1][i];
+                    }
+                }
+                for i in 0..75 {
+                    pending[i] = frame[75 + i] * win[75 + i];
+                }
+                continue;
             }
+            let left = lo.max(offset);
+            let right = hi.min(end);
+            let start = left + n / 2 - center;
+            let dst = &mut out[left - offset..right - offset];
+            for ((y, x), w) in dst.iter_mut().zip(&frame[start..]).zip(&win[start..]) {
+                *y += x * w;
+            }
+        }
+        if BURST {
+            return;
         }
         for (r, chunk) in out.chunks_exact_mut(hop).enumerate() {
             let start = offset + r * hop;
@@ -333,8 +354,8 @@ fn harmonic_sin(x: f32) -> f32 {
 
 // Keep the phase lookup out of the arithmetic loop to allow SIMD.
 crate::simd::kernel! {
-    fn excite(channels: [&mut [f32; 300]; 6], phase: &[f32; 300], k: f32) {
-        let [input, cos1, sin1, cos2, sin2, harmonics] = channels;
+    fn excite(input: &[f32;300], channels: [&mut [f32; 300]; 5], phase: &[f32; 300], k: f32) {
+        let [cos1, sin1, cos2, sin2, harmonics] = channels;
         for (j, &a) in phase.iter().enumerate() {
             let den = phase_sin(a);
             harmonics[j] = harmonic_sin(k * a) * harmonic_sin((k + 1.) * a)
@@ -354,6 +375,86 @@ crate::simd::kernel! {
 
 }
 
+// Keep only the pitch frames needed by the current worker. A 600-sample
+// window can touch three frames, so retain the last two when sliding.
+const BUFFER_FRAMES: usize = 8;
+struct Excitation {
+    channels: [[f32; BUFFER_FRAMES * 300]; 5],
+    start: usize,
+    next: usize,
+}
+
+impl Excitation {
+    fn new(start: usize) -> Self {
+        Self {
+            channels: [[0.; BUFFER_FRAMES * 300]; 5],
+            start,
+            next: start,
+        }
+    }
+
+    fn prepare(&mut self, source: &Source, hi: usize) {
+        // Reflection at the first window can read sample 300.
+        let needed = hi.max(301).min(source.noise.len()).div_ceil(300);
+        while self.next < needed {
+            if self.next - self.start == BUFFER_FRAMES {
+                let advance = BUFFER_FRAMES - 2;
+                for channel in &mut self.channels {
+                    channel.copy_within(advance * 300.., 0);
+                }
+                self.start += advance;
+            }
+            let pos = (self.next - self.start) * 300;
+            source.excite(
+                self.next,
+                self.channels
+                    .each_mut()
+                    .map(|x| x[pos..].first_chunk_mut().unwrap()),
+            );
+            self.next += 1;
+        }
+    }
+}
+
+struct Source<'a> {
+    f0: &'a [f32],
+    starts: &'a [f32],
+    noise: &'a [f32],
+}
+
+impl Source<'_> {
+    fn excite(&self, r: usize, channels: [&mut [f32; 300]; 5]) {
+        let v = self.f0[r];
+        if v <= 10. {
+            for x in channels {
+                x.fill(0.);
+            }
+            return;
+        }
+        let k = ((11000. / v).ceil() - 1.).min(64.);
+        let mut phase = [0.; 300];
+        // A pitch sample lies at the frame centre. Each half interpolates
+        // from the same pair of samples, so only the fraction varies.
+        for (half, dst) in phase.as_chunks_mut::<150>().0.iter_mut().enumerate() {
+            let i = (r + half).saturating_sub(1);
+            let start = self.starts[i];
+            let step = self.f0.get(i + 1).copied().unwrap_or_default() / 80.;
+            let first = r * 300 + half * 150;
+            for (offset, angle) in dst.iter_mut().enumerate() {
+                let p = ((first + offset) as f32 + 0.5) / 300. - 0.5;
+                let cyc = start + (p - i as f32).max(0.) * step;
+                *angle = PI * (cyc - cyc.round_ties_even());
+            }
+        }
+        excite(
+            self.noise[r * 300..].first_chunk().unwrap(),
+            channels,
+            &phase,
+            k,
+        );
+    }
+}
+
 pub struct Synth {
     main: Window,
     burst: Window,
@@ -371,8 +472,7 @@ impl Synth {
     }
     pub fn render(&self, f: &[f32], o: &[f32], b: &[f32], seed: usize, parallel: bool) -> Vec<f32> {
         let n = f.len() * 300;
-        let mut x: [Vec<f32>; 6] =
-            std::array::from_fn(|i| if i == 0 { noise(n, seed) } else { vec![0.; n] });
+        let noise = noise(n, seed);
         let mut cycles = 0f64;
         let starts: Vec<_> = f
             .iter()
@@ -381,36 +481,27 @@ impl Synth {
                 cycles.fract() as f32
             })
             .collect();
-        for (r, &v) in f.iter().enumerate() {
-            if v <= 10. {
-                continue;
-            }
-            let k = ((11000. / v).ceil() - 1.).min(64.);
-            let mut phase = [0.; 300];
-            for (offset, angle) in phase.iter_mut().enumerate() {
-                let j = r * 300 + offset;
-                let p = (j as f32 + 0.5) / 300. - 0.5;
-                let i = p as usize;
-                let cyc = starts[i]
-                    + (p - i as f32).max(0.) * (f.get(i + 1).copied().unwrap_or_default() / 80.);
-                *angle = PI * (cyc - cyc.round_ties_even());
-            }
-            excite(
-                x.each_mut()
-                    .map(|channel| channel[r * 300..].first_chunk_mut().unwrap()),
-                &phase,
-                k,
-            );
-        }
-        let mut y = vec![0.; n];
-        self.main.overlap(&x, &mut y, o, f, seed, parallel);
-        let mut noise = x.into_iter().next().unwrap();
-        noise.reverse();
-        let mut burst = vec![0.; n];
-        self.burst
-            .overlap(&[noise], &mut burst, b, f, seed, parallel);
-        for (a, z) in y.iter_mut().zip(burst) {
-            *a += z;
+        let source = Source {
+            f0: f,
+            starts: &starts,
+            noise: &noise,
+        };
+        // The first segment becomes the final PCM buffer after concatenation.
+        let mut y = Vec::with_capacity(n + if seed == 19 { PCM_PADDING } else { 0 });
+        y.resize(n, 0.);
+        let render = |dst: &mut [f32], offset| {
+            self.main.region::<false>(&source, dst, o, seed, offset);
+            self.burst.region::<true>(&source, dst, b, seed, offset);
+        };
+        if parallel {
+            let mid = n / 2;
+            let (left, right) = y.split_at_mut(mid);
+            std::thread::scope(|scope| {
+                scope.spawn(|| render(right, mid));
+                render(left, 0);
+            });
+        } else {
+            render(&mut y, 0);
         }
         y
     }
@@ -519,8 +610,12 @@ fn cached_spectra_match_uncached_audio() {
     let mut cached = Synth::new();
     cached.enable_noise_cache();
     for (frames, seed) in [
-        (12, 19),
+        (1, 19),
+        (2, 20),
+        (8, 19),
         (9, 19),
+        (15, 20),
+        (12, 19),
         (12, 20),
         (320, 20),
         (321, 20),
@@ -532,10 +627,18 @@ fn cached_spectra_match_uncached_audio() {
         (12, 19),
     ] {
         let f: Vec<_> = (0..frames)
-            .map(|i| if i % 5 == 0 { 180. } else { 0. })
+            .map(|i| {
+                if frames <= 15 || i % 5 == 0 {
+                    150. + (i % 23) as f32
+                } else {
+                    0.
+                }
+            })
             .collect();
         let o = vec![0.1; frames * 2 * 641];
-        let b = vec![0.2; frames * 4 * 24];
+        let b: Vec<_> = (0..frames * 4 * 24)
+            .map(|i| (i as f32 * 0.11).sin())
+            .collect();
         let expected = plain.render(&f, &o, &b, seed, false);
         let got = cached.render(&f, &o, &b, seed, true);
         assert_eq!(got.len(), expected.len());
@@ -559,7 +662,8 @@ fn excitation_accuracy() {
     for k in 1..=64 {
         let k = k as f32;
         let mut channels = [[1.; 300]; 6];
-        excite(channels.each_mut(), &phase, k);
+        let [input, a, b, c, d, e] = &mut channels;
+        excite(input, [a, b, c, d, e], &phase, k);
         for (i, &a) in phase.iter().enumerate() {
             let (s, c) = (2. * a).sin_cos();
             let harmonic = if a == 0. {
