@@ -312,32 +312,61 @@ impl Model {
         (self.linear(&z, "adapter.net.4"), self.check("f0", f))
     }
     // SourceFilterHead2, Paradee by Sahil Mahendrakar, Apache-2.0.
-    fn head(&self, z: &[f32]) -> (Vec<f32>, Vec<f32>) {
-        let mut h = self.norm(&self.linear(z, "kopf.inp"), "kopf.norm0");
+    fn head(&self, z: &[f32], trim_left: usize, trim_right: usize) -> (Vec<f32>, Vec<f32>) {
+        // Each width-7 convolution consumes three context frames per cut
+        // side. Discard these before the expensive frame-local projections.
+        let crop = |len: usize| trim_left * 160..len - trim_right * 160;
+        let input = self.linear(z, "kopf.inp");
+        let mut hidden = self.norm(&input[crop(input.len())], "kopf.norm0");
+        let mut h = hidden.as_mut_slice();
         for i in 0..4 {
             let k = format!("kopf.blocks.{i}");
-            let v = self.norm(&self.linear(&h, &format!("{k}.dw")), &format!("{k}.norm"));
+            let dw = self.linear(h, &format!("{k}.dw"));
+            let v = self.norm(&dw[crop(dw.len())], &format!("{k}.norm"));
             let a = self.linear(&v, &format!("{k}.pw1"));
             let b = self.linear(&activate(a, true), &format!("{k}.pw2"));
             let gamma = self.w(&format!("{k}.gamma"));
+            let keep = crop(h.len());
+            h = &mut h[keep];
             for (j, a) in h.iter_mut().enumerate() {
                 *a += gamma[j % 160] * b[j]
             }
         }
-        let h = self.norm(&h, "kopf.norm1");
+        let h = self.norm(h, "kopf.norm1");
         (self.linear(&h, "kopf.out"), self.linear(&h, "kopf.out_b"))
     }
+
+    fn split_head(&self, z: &[f32]) -> (Vec<f32>, Vec<f32>) {
+        // One input convolution plus four depthwise layers.
+        const RADIUS: usize = 3;
+        const CONTEXT: usize = 5 * RADIUS;
+        let mid = z.len() / 128 / 2;
+        std::thread::scope(|scope| {
+            let task = scope.spawn(|| self.head(&z[(mid - CONTEXT) * 128..], RADIUS, 0));
+            let (mut o, mut b) = self.head(&z[..(mid + CONTEXT) * 128], 0, RADIUS);
+            let (o2, b2) = task.join().unwrap();
+            o.extend(o2);
+            b.extend(b2);
+            (o, b)
+        })
+    }
+
     pub fn enable_noise_cache(&mut self) {
         self.synth.enable_noise_cache();
     }
-    pub fn render(&self, inp: &Features, seed: usize) -> Vec<f32> {
+    pub fn render(&self, inp: &Features, seed: usize, dual: bool) -> Vec<f32> {
         use std::time::Instant;
         let t = Instant::now();
         let (z, f) = self.acoustic(inp);
         let a = Instant::now();
-        let (o, b) = self.head(&z);
+        let parallel = dual && f.len() >= 80;
+        let (o, b) = if parallel {
+            self.split_head(&z)
+        } else {
+            self.head(&z, 0, 0)
+        };
         let h = Instant::now();
-        let y = self.synth.render(&f, &o, &b, seed);
+        let y = self.synth.render(&f, &o, &b, seed, parallel);
         if self.profile {
             eprintln!(
                 "{} Frames, Akustik {:?}, Kopf {:?}, Spektrum {:?}",
@@ -361,7 +390,7 @@ fn layers() {
         .iter()
         .map(|r| std::array::from_fn(|i| r[i] as usize))
         .collect();
-    let y = model.render(&inp, 19);
+    let y = model.render(&inp, 19, false);
     crate::audio::compare("audio", &y, 40.);
 }
 
@@ -410,5 +439,18 @@ fn normalization_matches_scalar_rows() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn split_head_matches_whole_segment() {
+    let model = Model::new(&crate::meta());
+    for frames in [80, 81, 173, 321] {
+        let z: Vec<_> = (0..frames * 128)
+            .map(|i| (i as f32 * 0.013).sin())
+            .collect();
+        let full = model.head(&z, 0, 0);
+        let split = model.split_head(&z);
+        assert!(full == split, "head changed at {frames} frames");
     }
 }

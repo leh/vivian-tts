@@ -25,7 +25,7 @@ struct Args {
     /// TCP port (0 selects an available port)
     #[arg(long, default_value_t = 10201)]
     port: u16,
-    /// Number of speech segments to synthesize in parallel (1 or 2)
+    /// Maximum number of synthesis threads (1 or 2)
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u8).range(1..=2))]
     kerne: u8,
     /// Read one line at a time from stdin and print its model features as JSON
@@ -55,7 +55,8 @@ impl Engine {
                 y.resize(y.len() + 2640, 0.)
             }
             let model = &self.model;
-            let render = |j: usize| model.render(&pair[j], 19 + 2 * i + j);
+            let render =
+                |j: usize| model.render(&pair[j], 19 + 2 * i + j, self.dual && pair.len() == 1);
             std::thread::scope(|s| {
                 let second = (self.dual && pair.len() == 2).then(|| s.spawn(|| render(1)));
                 y.extend(render(0));

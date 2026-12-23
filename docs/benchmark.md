@@ -1,5 +1,46 @@
 # Performance and audio comparison
 
+## Raspberry Pi build and single-segment parallelism
+
+For 64-bit Raspberry Pi OS use the aarch64 archive. Run `python3 bench-device.py`
+in the extracted package to compare one and two threads on the device.
+`--pause 5 --runs 5` adds idle time between requests. The script starts a fresh
+server for each setting, warms it up and compares the complete PCM streams.
+It measures from sending each request through receipt of audio-stop.
+
+### ARM64 Linux validation on an Apple M3 Pro
+
+These numbers describe a Linux container running on Apple silicon. Raspberry
+Pi 4 and 5 latency remains unmeasured. The container had a two-CPU quota and
+512 MiB of memory. We alternated three runs of the baseline (`f491eb9`) and
+the new build for each workload. Both used `--kerne 2` and the same system
+eSpeak NG. Each run had one warm-up and 40 measured requests. Values are the
+medians of the three run statistics, excluding connection setup and client checks.
+
+| Workload | Previous median | New median | Previous P95 | New P95 |
+| --- | ---: | ---: | ---: | ---: |
+| Time announcement | 7.95 ms | 5.71 ms | 10.23 ms | 7.15 ms |
+| Time and battery level | 10.97 ms | 10.84 ms | 12.80 ms | 12.69 ms |
+| Long single sentence | 27.21 ms | 17.54 ms | 30.47 ms | 18.31 ms |
+
+For time announcements the server used 0.33 CPU seconds per 40 requests,
+up from 0.31. For long sentences peak RSS rose from 25.3 to 30.4 MiB as
+the server started caching the first four seconds of noise in longer segments.
+Output was byte-identical across builds for every workload. A separate
+comparison of the baseline with one thread against the new two-thread server
+found identical PCM for all 1,249 inputs (1,244 training, development and test
+lines plus five extra cases including a 32-segment message).
+
+The packaged binary also rendered a complete sentence using QEMU's Cortex-A72
+and Cortex-A76 CPU models. Both WAV files matched native ARM64 output byte
+for byte. This checks instruction compatibility only.
+
+The default remains one thread. In two-thread mode a lone segment of at
+least 80 frames uses both threads. Each half reads 15 context frames across
+the split and discards three per convolution. Spectral workers share the
+excitation and write disjoint output samples in the original summation order.
+Paired segments already use both threads and do not spawn nested workers.
+
 ## LayerNorm and AVX2 in 1.0.1
 
 LayerNorm now uses eight partial sums for both the mean and squared deviations.
@@ -95,8 +136,9 @@ Apple silicon. Check other CPU targets independently.
 
 ## Noise spectrum cache in 1.0.1
 
-The Wyoming server now reuses the noise FFT for the first two segments when
-each fits in the four-second noise bank. It stores frames on first use and
+The initial cache reused noise FFTs only for segments that fit in the four-second
+bank. The current server also caches the fixed prefix of longer segments for
+seeds 19 and 20. It stores frames on first use and
 recomputes reflected boundaries. The reversed burst signal uses the distance
 from the segment end as its cache key. Single WAV generation skips the cache.
 
@@ -172,7 +214,7 @@ These timings describe the original build before the removal of the second voice
 
 After that warm-up request, the client opened 100 new TCP connections and varied the time, battery percentage and voice. It received 449.26 seconds of speech and checked the loudness of every response. P95 is the 95th value in ascending order. Throughput divides the total audio duration by the sum of those 100 response times. Server CPU time is the difference between process readings in `/proc`. Peak RAM comes from `VmHWM`. The separately reported `maxrss` can include the Python launcher.
 
-Each row represents one run. Additional runs of the optimized Rust build on two cores reached 137.4–139.5× real time. An earlier optimization run briefly reached a P95 of 155.3 ms. CPU frequency, system load, text length and phonetic transcription all affect results. A second synthesis thread only helps with multiple segments.
+Each row represents one run. Additional runs of the optimized Rust build on two cores reached 137.4–139.5× real time. An earlier optimization run briefly reached a P95 of 155.3 ms. CPU frequency, system load, text length and phonetic transcription all affect results. In this historical build a second synthesis thread helped only with multiple segments.
 
 ## Benchmark the current version
 
@@ -206,7 +248,7 @@ Treat the expected effects as hypotheses until measured.
 2. Reuse noise spectra for seeds 19 and 20 in the server. Cache only the fixed four-second bank, recompute reflected boundaries and account for reversed burst noise. Expect up to about 4.7 MB of complex data. Compare cold latency, peak memory and spectrum time. Require identical PCM.
 3. Profile gain exponentials, complex magnitudes and trigonometry before vectorizing the spectral kernel. Check spectrum SNR above 60 dB and compare reference audio and listening samples, especially near harmonic singularities.
 4. Benchmark parallel reductions in LayerNorm and runtime AVX2/FMA dispatch on x86. Test LTO and a single codegen unit independently. Retain the portable fallback and check layer SNR above 65 dB and executable size.
-5. For uneven workloads of three or more segments, compare fixed pairs with a shared work queue. Preserve output order, segment seeds and the two-thread default. Compare P95, CPU time and PCM hashes.
+5. For uneven workloads of three or more segments, compare fixed pairs with a shared work queue. Preserve output order, segment seeds and the single-thread default. Compare P95, CPU time and PCM hashes.
 
 Keep streaming separate until we know whether the consumer plays partial responses.
 The current loudness and peak limits depend on the complete waveform.

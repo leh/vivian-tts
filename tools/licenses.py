@@ -28,7 +28,7 @@ meta = json.loads(
             "--format-version",
             "1",
             "--filter-platform",
-            "x86_64-unknown-linux-gnu",
+            sys.argv[2] if len(sys.argv) > 2 else "x86_64-unknown-linux-gnu",
         ]
     )
 )

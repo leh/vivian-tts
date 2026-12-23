@@ -16,7 +16,9 @@ The voice is **Alltag**. Its Wyoming ID is `de_DE-vivian-alltag` and its target 
 
 ## Make your first announcement
 
-On **Linux x86-64**, [install the prebuilt package](docs/installation.md) from [GitHub Releases](https://github.com/leh/vivian-tts/releases) when available, or use a version tag’s CI artifacts. Look for **Actions → Vivian → Artifacts** on GitHub or **release-linux → Job artifacts** on GitLab.
+On **64-bit Raspberry Pi OS (aarch64)** or **Linux x86-64**, [install the prebuilt package](docs/installation.md) from [GitHub Releases](https://github.com/leh/vivian-tts/releases) when available, or use a version tag’s CI artifacts. Look for **Actions → Vivian → Artifacts** on GitHub or **release-linux → Job artifacts** on GitLab.
+
+For Raspberry Pi 4 or 5 use the ARM64 package from build 1.0.1 onwards. Run `sh pruefen.sh` and `python3 bench-device.py` in the unpacked directory to check synthesis and compare one and two threads.
 
 To build from source, install a current stable [Rust toolchain](https://rustup.rs/) with Cargo and a C linker. On Debian or Ubuntu, run these commands from the project root.
 

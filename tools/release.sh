@@ -32,25 +32,36 @@ tar -xzf "$stage/out/$name-Source.tar.gz" -C "$stage/test"
 export ZIG="$PWD/.cross/ziglang/zig"
 export ZIG_GLOBAL_CACHE_DIR="$PWD/.zig-cache"
 export CARGO_HOME="$stage/empty-cargo"
-archive="$name-Linux-x86_64.tar.gz"
-(
-    cd "$stage/test/$name"
-    sh tools/linux.sh
-    sh tools/package.sh target/x86_64-unknown-linux-gnu/release/vivian "$stage/out/$archive"
-)
-tar -xzf "$stage/out/$archive" -C "$stage/test"
-bin="$stage/test/Vivian/vivian"
-test "$("$bin" --version)" = "vivian $version"
-for file in LICENSE LICENSE-Paradee NOTICE LIZENZEN.txt README.md; do
-    test -s "$stage/test/Vivian/$file"
+for arch in aarch64 x86_64; do
+    archive="$name-Linux-$arch.tar.gz"
+    (
+        cd "$stage/test/$name"
+        sh tools/linux.sh "$arch"
+        sh tools/package.sh "target/$arch-unknown-linux-gnu/release/vivian" "$stage/out/$archive" "$arch"
+    )
+    (cd "$stage/out" && sha256sum -c "$archive.sha256")
+    mkdir "$stage/test/$arch"
+    tar -xzf "$stage/out/$archive" -C "$stage/test/$arch"
+    for file in vivian LICENSE LICENSE-Paradee NOTICE LIZENZEN.txt README.md pruefen.sh bench-device.py; do
+        test -s "$stage/test/$arch/Vivian/$file"
+    done
 done
-sh "$stage/test/Vivian/pruefen.sh"
+arm="$stage/test/aarch64/Vivian/vivian"
+LC_ALL=C readelf -h "$arm" | grep -q AArch64
+# Check the load segments on systems with 16 KiB pages.
+readelf -lW "$arm" | awk '/^  LOAD / {print $NF}' | python3 -c '
+import sys
+alignments = [int(value, 16) for value in sys.stdin]
+assert alignments and min(alignments) >= 16384, alignments
+'
+bin="$stage/test/x86_64/Vivian/vivian"
+test "$("$bin" --version)" = "vivian $version"
+sh "$stage/test/x86_64/Vivian/pruefen.sh"
 # Check the server with the system library and a separate Wyoming client.
 PYTHONPATH="$PWD/referenz/Vivian-HA" PYTHONDONTWRITEBYTECODE=1 \
     "${PYTHON:-.venv/bin/python}" tools/bench.py "$bin" 2 check
 (
     cd "$stage/out"
-    sha256sum -c "$archive.sha256"
     sha256sum "$name-Source.tar.gz" > "$name-Source.tar.gz.sha256"
     sha256sum -c "$name-Source.tar.gz.sha256"
 )

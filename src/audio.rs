@@ -39,6 +39,7 @@ struct Window {
     n: usize,
     hop: usize,
     win: Vec<f32>,
+    divisors: [Vec<f32>; 3],
     cache: [Vec<NoiseFrame>; 2],
     map: Vec<(usize, f32)>,
     fft: std::sync::Arc<dyn realfft::RealToComplex<f32>>,
@@ -47,9 +48,26 @@ struct Window {
 impl Window {
     fn new(n: usize, hop: usize, bands: usize) -> Self {
         let mut p = RealFftPlanner::new();
-        let win = (0..n)
+        let win: Vec<f32> = (0..n)
             .map(|i| (0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos()) as f32)
             .collect();
+        // For these windows only the first and last hops have missing
+        // neighbours. Simulate three hops once, in overlap-add order.
+        assert!(n == 2 * hop || n == 4 * hop);
+        let divisors = std::array::from_fn(|r| {
+            (0..hop)
+                .map(|j| {
+                    let i = r * hop + j + n / 2;
+                    let mut sum = 0.;
+                    for center in (0..=3 * hop).step_by(hop) {
+                        if let Some(&v) = win.get(i.wrapping_sub(center)) {
+                            sum += v * v;
+                        }
+                    }
+                    sum * n as f32
+                })
+                .collect()
+        });
         let map = (0..=n / 2)
             .map(|i| {
                 let a = (24000. * i as f32 / n as f32 / 700.).ln_1p() / (12000f32 / 700.).ln_1p()
@@ -62,6 +80,7 @@ impl Window {
             n,
             hop,
             win,
+            divisors,
             map,
             cache: Default::default(),
             fft: p.plan_fft_forward(n),
@@ -81,11 +100,35 @@ impl Window {
         coef: &[f32],
         f0: &[f32],
         seed: usize,
+        parallel: bool,
+    ) {
+        let render = |dst: &mut [f32], offset| self.region(signals, dst, coef, f0, seed, offset);
+        if parallel {
+            let mid = out.len() / 2;
+            let (left, right) = out.split_at_mut(mid);
+            std::thread::scope(|scope| {
+                scope.spawn(|| render(right, mid));
+                render(left, 0);
+            });
+        } else {
+            render(out, 0);
+        }
+    }
+
+    fn region(
+        &self,
+        signals: &[Vec<f32>],
+        out: &mut [f32],
+        coef: &[f32],
+        f0: &[f32],
+        seed: usize,
+        offset: usize,
     ) {
         let Self {
             n,
             hop,
             win,
+            divisors,
             map,
             fft,
             inv,
@@ -95,18 +138,23 @@ impl Window {
         let mut frame = vec![0.; n];
         let mut scratch = vec![C::default(); fft.get_scratch_len().max(inv.get_scratch_len())];
         let mut spec = vec![vec![C::default(); n / 2 + 1]; signals.len()];
-        let len = out.len();
+        let len = signals[0].len();
+        let end = offset + out.len();
         let burst = n == 150;
-        let bank = if len <= BANK_SAMPLES && (19..=20).contains(&seed) {
+        let bank = if (19..=20).contains(&seed) {
             &cache[seed - 19][..]
         } else {
             &[]
         };
         let stride = if burst { 24 } else { 641 };
         assert_eq!(coef.len(), stride * (len / hop));
-        let mut weights = vec![0.; len];
+
         let mut gains = vec![0.; map.len() * 2];
-        for r in 0..=len / hop {
+        // Each worker reads the full signal and adds only frames that touch
+        // its samples. Shared boundary frames retain the same addition order.
+        let first = (offset + hop).saturating_sub(n / 2) / hop;
+        let last = ((end - 1 + n / 2) / hop).min(len / hop);
+        for r in first..=last {
             let center = r * hop;
             let lo = center.saturating_sub(n / 2);
             let hi = len.min(center + n / 2);
@@ -115,7 +163,13 @@ impl Window {
             // Burst input is reversed. Its offset in the fixed bank counts
             // from the end of this segment. Reflected edges depend on length.
             let index = if burst { len / hop - r } else { r };
-            let mut slot = if interior { bank.get(index) } else { None };
+            // Even long segments start with the same four seconds of noise.
+            let bank_end = if burst { len - lo } else { hi };
+            let mut slot = if interior && bank_end <= BANK_SAMPLES {
+                bank.get(index)
+            } else {
+                None
+            };
             for (x, z) in signals
                 .iter()
                 .zip(&mut spec)
@@ -195,14 +249,23 @@ impl Window {
             base[n / 2].im = 0.;
             inv.process_with_scratch(base, &mut frame, &mut scratch)
                 .unwrap();
-            for j in lo..hi {
+            for j in lo.max(offset)..hi.min(end) {
                 let i = j + n / 2 - center;
-                out[j] += frame[i] * win[i];
-                weights[j] += win[i] * win[i];
+                out[j - offset] += frame[i] * win[i];
             }
         }
-        for (y, w) in out.iter_mut().zip(weights) {
-            *y /= w * n as f32;
+        for (r, chunk) in out.chunks_exact_mut(hop).enumerate() {
+            let start = offset + r * hop;
+            let table = if start == 0 {
+                0
+            } else if start + hop == len {
+                2
+            } else {
+                1
+            };
+            for (y, &w) in chunk.iter_mut().zip(&divisors[table]) {
+                *y /= w;
+            }
         }
     }
 }
@@ -266,7 +329,7 @@ impl Synth {
         self.main.enable_cache();
         self.burst.enable_cache();
     }
-    pub fn render(&self, f: &[f32], o: &[f32], b: &[f32], seed: usize) -> Vec<f32> {
+    pub fn render(&self, f: &[f32], o: &[f32], b: &[f32], seed: usize, parallel: bool) -> Vec<f32> {
         let n = f.len() * 300;
         let mut x: [Vec<f32>; 6] =
             std::array::from_fn(|i| if i == 0 { noise(n, seed) } else { vec![0.; n] });
@@ -300,11 +363,12 @@ impl Synth {
             );
         }
         let mut y = vec![0.; n];
-        self.main.overlap(&x, &mut y, o, f, seed);
+        self.main.overlap(&x, &mut y, o, f, seed, parallel);
         let mut noise = x.into_iter().next().unwrap();
         noise.reverse();
         let mut burst = vec![0.; n];
-        self.burst.overlap(&[noise], &mut burst, b, f, seed);
+        self.burst
+            .overlap(&[noise], &mut burst, b, f, seed, parallel);
         for (a, z) in y.iter_mut().zip(burst) {
             *a += z;
         }
@@ -389,7 +453,7 @@ fn spectrum() {
     let o = vector("kopf.out");
     let b = vector("kopf.out_b");
     let start = std::time::Instant::now();
-    let x = synth.render(&f, &o, &b, 19);
+    let x = synth.render(&f, &o, &b, 19, false);
     eprintln!("{} s in {:?}", x.len() as f32 / 24000., start.elapsed());
     compare("audio", &x, 60.);
     pcm(x).unwrap();
@@ -417,7 +481,11 @@ fn cached_spectra_match_uncached_audio() {
         (9, 19),
         (12, 20),
         (320, 20),
+        (321, 20),
+        (320, 20),
+        (700, 19),
         (321, 19),
+        (320, 19),
         (8, 21),
         (12, 19),
     ] {
@@ -426,8 +494,8 @@ fn cached_spectra_match_uncached_audio() {
             .collect();
         let o = vec![0.1; frames * 2 * 641];
         let b = vec![0.2; frames * 4 * 24];
-        let expected = plain.render(&f, &o, &b, seed);
-        let got = cached.render(&f, &o, &b, seed);
+        let expected = plain.render(&f, &o, &b, seed, false);
+        let got = cached.render(&f, &o, &b, seed, true);
         assert_eq!(got.len(), expected.len());
         assert!(
             got.iter()
@@ -467,6 +535,33 @@ fn excitation_accuracy() {
                     "phase {a}, k {k}, got {} expected {expected}",
                     channel[i]
                 );
+            }
+        }
+    }
+}
+
+#[test]
+fn window_divisors_match_overlap_add() {
+    for window in [Window::new(600, 150, 80), Window::new(150, 75, 24)] {
+        for frames in [1, 2, 9] {
+            let len = frames * 300;
+            let mut weights = vec![0.; len];
+            for center in (0..=len).step_by(window.hop) {
+                for (i, &w) in window.win.iter().enumerate() {
+                    if let Some(weight) = weights.get_mut((center + i).wrapping_sub(window.n / 2)) {
+                        *weight += w * w;
+                    }
+                }
+            }
+            for (i, w) in weights.into_iter().enumerate() {
+                let table = if i < window.hop {
+                    0
+                } else if i >= len - window.hop {
+                    2
+                } else {
+                    1
+                };
+                assert_eq!(window.divisors[table][i % window.hop], w * window.n as f32);
             }
         }
     }

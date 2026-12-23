@@ -2,6 +2,8 @@
 
 ## 1.0.1 (unreleased)
 
+- Package a Linux ARM64 build for 64-bit Raspberry Pi OS with a standalone latency benchmark.
+- Speed up individual announcements with `--kerne 2`, precompute overlap normalization and reuse the fixed noise prefix in segments longer than four seconds.
 - Parallelize LayerNorm reductions and select AVX2/FMA kernels at runtime on supported x86-64 CPUs.
 - Speed up spectral synthesis with batched gains and vectorized harmonic excitation. Small rounding differences can change individual PCM samples.
 - Cache noise spectra in the Wyoming server to reduce warm response time. The cache uses up to about 4.7 MB of spectrum data.

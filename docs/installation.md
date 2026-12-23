@@ -1,19 +1,26 @@
 # Install Vivian for Home Assistant
 
-Vivian turns German messages into speech on the CPU. The Linux package includes the executable with its embedded voice model, a smoke test and license texts. It requires an x86-64 Linux host with glibc 2.28 or later and eSpeak NG with German language data. By default, the server listens only on the local loopback interface.
+Vivian turns German messages into speech on the CPU. The Linux package includes the executable with its embedded voice model, a smoke test and license texts. It requires 64-bit Linux on x86-64 or ARM64 with glibc 2.28 or later and eSpeak NG with German language data. By default, the server listens only on the local loopback interface.
 
 ## Verify and unpack the package
 
 Download the Linux archive and its matching `.sha256` file from the same release or CI artifact. Unzip the outer download first if it contains both files. Open a terminal in the download directory.
 
-These commands use version 1.0.0 on Debian or Ubuntu. Use a fresh directory to keep earlier installations intact.
+### Raspberry Pi 4 and 5
+
+Use 64-bit Raspberry Pi OS. `uname -m` should print `aarch64` and `getconf LONG_BIT` should print `64`. The ARM64 archive is available starting with the 1.0.1 build. The 32-bit armhf userland cannot run it. On a Pi running Home Assistant OS, use a separate Linux host for these shell instructions.
+
+### Installation on Debian-based systems
+
+Use a fresh directory to keep earlier installations intact. These commands select the ARM64 or x86-64 archive for version 1.0.1.
 
 ```sh
-sha256sum -c Vivian-1.0.0-Linux-x86_64.tar.gz.sha256
+archive="Vivian-1.0.1-Linux-$(uname -m).tar.gz"
+sha256sum -c "$archive.sha256"
 sudo apt install libespeak-ng1 espeak-ng-data
-mkdir vivian-1.0.0
-tar -xzf Vivian-1.0.0-Linux-x86_64.tar.gz -C vivian-1.0.0
-cd vivian-1.0.0/Vivian
+mkdir vivian-1.0.1
+tar -xzf "$archive" -C vivian-1.0.1
+cd vivian-1.0.1/Vivian
 ./vivian --version
 sh pruefen.sh
 ```
@@ -30,9 +37,18 @@ The smoke test checks Alltag synthesis, segment order and overwrite protection. 
 
 The output is 24 kHz, 16-bit mono PCM. Each output path must be a new `.wav` file. Use `--` before input that starts with a minus sign.
 
-The command-line options retain their German names. `-o` or `--ausgabe` selects the output file and `--kerne 2` processes two segments in parallel.
+The command-line options retain their German names. `-o` or `--ausgabe` selects the output file and `--kerne 2` allows two synthesis threads. For a single segment of at least one second they share the audio head and spectral synthesis. For multiple segments they process pairs concurrently.
 
 Short sentences work best. Spell out ambiguous abbreviations and large numbers when necessary. Vivian handles up to six digits before the decimal separator and four after it. Use German date and time formats such as `22.12.2026` and `07:15 Uhr`. From 1.0.1, Vivian also accepts `22.12.` and `07:15:30 Uhr`. A dot followed by three digits in `1.500 W` marks thousands. Use a comma for decimals, for example `1,500 W`.
+
+## Measure latency on your device
+
+For a Pi shared with Home Assistant, start with two synthesis threads and keep the server running between requests. Choose one thread if CPU contention outweighs the latency improvement. The optional benchmark needs Python 3.10 or later and no third-party packages. It starts temporary loopback servers, times 30 single-sentence requests per setting after warm-up and verifies identical PCM. The second command simulates pauses between announcements.
+
+```sh
+python3 bench-device.py
+python3 bench-device.py --runs 5 --pause 5
+```
 
 ## Start the Wyoming server
 
@@ -78,6 +94,6 @@ The example says “The bathroom window is still open.” Alltag is the only voi
 | Connection refused | Compare the address in the startup message with the host and port configured in Home Assistant. Check the network namespace and firewall. |
 | Message rejected | Use plain German text without SSML. Limits are 1,200 input characters, 2,400 after expansion, 32 segments and 250 phonetic tokens per segment. Very long words can prevent splitting. |
 | Unexpected pronunciation | Try spelling the word out. The installed version of eSpeak NG can affect pronunciation. |
-| Slow response | The default is one synthesis thread. With `--kerne 2`, two segments can run concurrently. A single segment always uses one synthesis thread. |
+| Slow response | The default is one synthesis thread. Try `--kerne 2` for longer sentences and multi-sentence announcements. |
 
 The server accepts up to 16 simultaneous connections and synthesizes one request at a time. Once the full message is ready, it sends audio in chunks of at most 100 ms. Longer messages use more memory. Run `./vivian --help` to see all options.
