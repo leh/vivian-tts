@@ -1,23 +1,30 @@
 # Changelog
 
-## 1.0.1 (unreleased)
+## 1.1.0 (2026-12-24)
+
+### Speech and pronunciation
 
 - Prevent clicks when voicing stops, including in “Der Filter wurde am Sonntag gewechselt.” This changes the waveform in all precision modes.
+- Read German thousands separators, dates without a year and times with seconds.
+- Keep ordinal expressions such as “im 1. Stock” together and expand € and CO₂ before phonetic transcription.
+
+### Raspberry Pi and ARM64
+
 - Select the INT8 audio head automatically on ARM64 with NEON and dot product support. Other CPUs use FP32. Use `--fp32` for floating-point synthesis or `--int8` to require hardware support.
 - Add experimental `--int8-decoder` for six acoustic decoder projections alongside the INT8 audio head. Both benchmark tools accept all three flags.
 - Package a Linux ARM64 build for 64-bit Raspberry Pi OS with a standalone latency benchmark.
-- Speed up individual announcements with `--kerne 2`, precompute overlap normalization and reuse the fixed noise prefix in segments longer than four seconds.
-- Schedule longer segments first with `--kerne 2` and share acoustic decoding when the second thread becomes available.
 - Pack ARM64 projection weights at startup and add the bias inside the NEON kernel.
 - Use ARM64 NEON to interpolate spectral gains and mix four frequency bins at a time.
+
+### Performance and benchmarks
+
+- Speed up individual announcements with `--kerne 2`, precompute overlap normalization and reuse the fixed noise prefix in segments longer than four seconds.
+- Schedule longer segments first with `--kerne 2` and share acoustic decoding when the second thread becomes available.
 - Bound pitch-dependent buffers, reuse synthesis threads across both FFT stages and handle reflected edges for one-frame signals.
 - Parallelize LayerNorm reductions and select AVX2/FMA kernels at runtime on supported x86-64 CPUs.
 - Speed up spectral synthesis with batched gains and vectorized harmonic excitation. Small rounding differences can change individual PCM samples.
 - Cache noise spectra in the Wyoming server to reduce warm response time. The cache uses up to about 4.7 MB of spectrum data.
 - Report first audio and complete response latency for different sentence counts in the benchmark.
-- Read German thousands separators, dates without a year and times with seconds.
-- Keep ordinal expressions such as “im 1. Stock” together and expand € and CO₂ before phonetic transcription.
-
 ## 1.0.0
 
 First public release of Vivian TTS.

@@ -12,13 +12,27 @@
 | Der Akku ist zu 78 % geladen. | [Battery level](examples/battery.wav) |
 | Das Fenster im Bad ist noch offen. | [Window reminder](examples/window.wav) |
 
-The voice is **Alltag**. Its Wyoming ID is `de_DE-vivian-alltag` and its target loudness is −21 LUFS.
+These samples were generated with Vivian 1.1.0 in FP32 mode. The voice is **Alltag**. Its Wyoming ID is `de_DE-vivian-alltag` and its target loudness is −21 LUFS.
 
 ## Make your first announcement
 
-On **64-bit Raspberry Pi OS (aarch64)** or **Linux x86-64**, [install the prebuilt package](docs/installation.md) from [GitHub Releases](https://github.com/leh/vivian-tts/releases) when available, or use a version tag’s CI artifacts. Look for **Actions → Vivian → Artifacts** on GitHub or **release-linux → Job artifacts** on GitLab.
+Download the archive for your Linux machine from [Vivian 1.1.0](https://github.com/leh/vivian-tts/releases/tag/v1.1.0) along with its matching `.sha256` file.
 
-For Raspberry Pi 4 or 5 use the ARM64 package from build 1.0.1 onwards. Run `sh pruefen.sh` and `python3 bench-device.py` in the unpacked directory to check synthesis and compare one and two threads.
+| System | Archive |
+| --- | --- |
+| Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS | `Vivian-1.1.0-Linux-aarch64.tar.gz` |
+| 64-bit Intel or AMD Linux PC | `Vivian-1.1.0-Linux-x86_64.tar.gz` |
+
+Follow the [installation guide](docs/installation.md) to verify the checksum, install eSpeak NG and unpack the archive. From the extracted `Vivian` directory, run the smoke test and create a WAV file.
+
+```sh
+sh pruefen.sh
+./vivian -o battery.wav 'Der Akku ist zu 78 % geladen.'
+```
+
+On ARM64, Vivian uses INT8 automatically when the CPU supports NEON dot products. Otherwise it uses FP32. The [precision options](docs/installation.md#arm64-precision-selection) include `--fp32` for comparisons and an experimental `--int8-decoder` mode. Run `python3 bench-device.py` to compare one and two threads on your hardware.
+
+### Build from source
 
 To build from source, install a current stable [Rust toolchain](https://rustup.rs/) with Cargo and a C linker. On Debian or Ubuntu, run these commands from the project root.
 
@@ -33,8 +47,10 @@ Vivian writes 24 kHz, 16-bit mono PCM. It leaves existing files untouched and ne
 
 ## Connect Home Assistant
 
+In the extracted package, start the server as follows. For a source build, replace `./vivian` with `./target/release/vivian`.
+
 ```sh
-./target/release/vivian --server --kerne 2
+./vivian --server --kerne 2
 ```
 
 The server listens on `127.0.0.1:10201` by default. In Home Assistant, open **Settings → Devices & services → Add integration → Wyoming Protocol** and enter the host and port.
@@ -47,7 +63,7 @@ The [installation guide](docs/installation.md) covers voice selection, a complet
 
 Vivian was trained on short German messages about the home. It expands numbers, times, temperatures and percentages before converting the text to phonemes. Names, loanwords and ambiguous numbers can sound unexpected. It accepts up to 1,200 characters of plain German text in at most 32 segments. SSML and streaming text input are unsupported.
 
-On an Apple M3 Pro with two synthesis threads, the median time to receive and check a complete two-sentence announcement was **14.4 ms** across 100 local Wyoming requests. See [benchmarks](docs/benchmark.md) for the workload, hardware and historical Linux results.
+On an Intel Core i5-8250U Linux home server with two synthesis threads, the median time to receive a complete two-sentence announcement fell from **26.20 ms** in 1.0.0 to **20.09 ms** in 1.1.0. Each version handled 100 warm requests in each of three runs. See the [benchmark results](docs/benchmark.md) for P95, memory use and test conditions. Raspberry Pi performance has yet to be measured on physical hardware.
 
 ## Train a voice or contribute
 

@@ -1,5 +1,54 @@
 # Performance and audio comparison
 
+## Vivian 1.1.0 on a Linux home server
+
+On an Intel Core i5-8250U Linux home server with two synthesis threads, the median time to receive a complete two-sentence announcement fell from **26.20 ms** in 1.0.0 to **20.09 ms** in 1.1.0. Each version handled 100 warm requests in each of three runs.
+
+We compared the published 1.0.0 x86-64 binary with a 1.1.0 release build
+from the same source as the tag. Both used the same eSpeak NG library and
+the default precision (FP32 on this CPU). The Wyoming client and server
+shared CPU 0 or CPUs 0 and 1 on separate physical cores, with nice level 10.
+Each run started a new server, warmed it up once and opened a fresh
+loopback connection per request. Version order was reversed in the second
+round. The PCM hashes matched across runs and thread counts within each
+version and workload.
+
+The table reports the median of three run medians, three P95 values and
+three peak server RSS readings. Times in milliseconds cover the synthesis
+request through audio-stop. Connection setup and the client loudness check
+are excluded. Memory is in MiB.
+
+| Workload | Threads | 1.0 median | 1.1 median | 1.0 P95 | 1.1 P95 | 1.0 RSS | 1.1 RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Clock | 1 | 18.08 | 15.51 | 21.92 | 73.40 | 22.11 | 22.68 |
+| Clock | 2 | 17.45 | 56.95 | 21.83 | 68.61 | 21.68 | 23.41 |
+| Clock and battery | 1 | 41.88 | 32.05 | 205.43 | 35.80 | 22.96 | 25.73 |
+| Clock and battery | 2 | 26.20 | 20.09 | 28.45 | 21.43 | 25.28 | 27.28 |
+| Long sentence | 1 | 56.01 | 42.40 | 60.19 | 45.68 | 26.48 | 26.14 |
+| Long sentence | 2 | 55.30 | 26.37 | 59.26 | 30.00 | 26.26 | 28.60 |
+
+The server was shared. For example, the three 1.1.0 two-thread clock
+medians were 9.47, 57.67 and 56.95 ms. In a separate check we left six
+seconds between batches of 100 clock requests, alternating which version
+went first in each of four pairs. The two-thread medians ranged from
+17.66 to 17.91 ms for 1.0.0 and 9.75 to 10.08 ms for 1.1.0. Both versions
+still had one P95 above 60 ms. The cause of the earlier slowdowns is
+unknown. The server now caches noise spectra, which can increase peak RAM.
+These x86-64 results do not predict latency on a Raspberry Pi.
+
+To repeat one run per version in the [test environment](../CONTRIBUTING.md),
+set the two binary paths below. For a single thread use CPU 0 and pass
+`1` after the binary path.
+
+```sh
+. ./tools/env.sh
+for workload in 1 2 long; do
+  for binary in /path/to/1.0.0/vivian /path/to/1.1.0/vivian; do
+    nice -n 10 taskset -c 0,1 "$PYTHON" tools/bench.py "$binary" 2 --workload "$workload" --runs 100
+  done
+done
+```
+
 ## Raspberry Pi build and two-thread synthesis
 
 For 64-bit Raspberry Pi OS use the aarch64 archive. Run `python3 bench-device.py`
@@ -284,7 +333,7 @@ From 80 frames, each audio head reads 15 extra frames and discards three per
 convolution. Spectral workers share the excitation and write disjoint output
 samples in the original summation order.
 
-## LayerNorm and AVX2 in 1.0.1
+## LayerNorm and AVX2 in 1.1.0
 
 LayerNorm now uses eight partial sums for both the mean and squared deviations.
 On x86-64 the binary checks for AVX2 and FMA before using wider kernels for
@@ -341,7 +390,7 @@ rounding. Across the 12 test sentences and two extra announcements the
 optimized and baseline WAV files had equal lengths, a maximum difference
 of four 16-bit PCM steps and minimum SNR of 80.41 dB.
 
-## Spectral synthesis in 1.0.1
+## Spectral synthesis in 1.1.0
 
 After enabling the noise cache we measured three changes to the spectral
 kernel. The new code computes complex magnitudes directly, interpolates
@@ -377,7 +426,7 @@ sample counts. The largest difference was one 16-bit PCM step, with a
 minimum signal-to-noise ratio of 104.09 dB. These measurements cover
 Apple silicon. Check other CPU targets independently.
 
-## Noise spectrum cache in 1.0.1
+## Noise spectrum cache in 1.1.0
 
 The initial cache reused noise FFTs only for segments that fit in the four-second
 bank. The current server also caches the fixed prefix of longer segments for
@@ -478,11 +527,11 @@ VIVIAN_PROFILE=1 ./target/release/vivian -o profile.wav 'Der Akku ist zu 45 % ge
 
 ## Audio fidelity
 
-All 1,232 original training and development texts and 17 pronunciation checks produced the same input features as the reference. In a local macOS check of the fine-tuned Alltag build, all 12 test texts produced audio of the same length as the Python reference. Loudness rounded to −21 LUFS. The minimum signal-to-noise ratio was 79.31 dB and the median was 83.61 dB.
+All 1,232 original training and development texts and 17 pronunciation checks produced the same input features as the reference. On macOS, all 12 test texts in the 1.1.0 check matched the length of the Python reference with the voiced-offset fade. Loudness rounded to −21 LUFS. The minimum signal-to-noise ratio was 77.51 dB and the median was 79.49 dB.
 
 Here the ratio compares the energy of the reference with the energy of the difference between the two signals. Rust shares NumPy's noise samples for the first four seconds of each of the first two segments. Beyond that point, or starting with the third segment, the generators differ. On an extra three-segment example, the ratio dropped to 25.32 dB. The tests compare length and loudness for that case. Listen separately for mispronounced words, unnatural sentence endings and audible artifacts.
 
-## Optimization priorities for 1.0.1
+## Original optimization proposals for 1.1.0
 
 The performance review by Claude Opus 5.6 suggested these experiments, in order.
 Treat the expected effects as hypotheses until measured.
