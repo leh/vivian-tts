@@ -8,13 +8,55 @@ in the extracted package to compare one and two threads on the device.
 server for each setting, warms it up and compares the complete PCM streams.
 It measures from sending each request through receipt of audio-stop.
 
-### Optional two-pass INT8 audio head
+### Automatic INT8 selection and experimental acoustic decoder
 
-On ARM64 CPUs with dot product support, compare `python3 bench-device.py`
-and `python3 bench-device.py --int8` in the extracted package. In a source
-checkout, add `--int8` to the Rust benchmark command, for example
-`python3 tools/bench.py ./vivian 2 --workload mixed --runs 25 --int8`.
-The FP32 path remains the default.
+ARM64 with NEON and dot product support selects the INT8 audio head
+automatically. All other CPUs use FP32. Compare the default with
+`--fp32` and `--int8-decoder` using either benchmark tool. Explicit
+`--int8` and `--int8-decoder` require dot product support. Under QEMU,
+automatic output matched forced FP32 on Cortex-A72 and forced INT8 on
+Cortex-A76. Both explicit INT8 modes failed cleanly on Cortex-A72.
+
+The decoder option adds four temporal convolutions in `text.spectral`
+and two aligned adapter projections to the INT8 head. The convolutions
+use three signed base-256 digits per activation to limit accumulated
+rounding error. The adapter uses two passes. Duration and the pitch
+projection stay in FP32, although the pitch inputs can change slightly.
+
+On an M3 Pro running ARM64 Linux with two CPUs and 512 MiB, we ran
+`python3 tools/bench.py ./vivian 2 --workload mixed --runs 25` and
+the corresponding `long` workload in each mode. The table shows medians
+of three runs without profiling, reversing mode order for the middle run.
+Times cover the full warm response through audio-stop. These are proxy
+measurements for Raspberry Pi hardware.
+
+| Workload | Mode | Median (ms) | P95 (ms) | Peak RSS (KiB) |
+| --- | --- | ---: | ---: | ---: |
+| Long | FP32 | 13.65 | 14.45 | 27,716 |
+| Long | Automatic | 12.48 | 13.39 | 24,316 |
+| Long | INT8 decoder | 12.62 | 13.17 | 23,408 |
+| Mixed | FP32 | 34.04 | 37.36 | 29,976 |
+| Mixed | Automatic | 31.61 | 34.02 | 26,844 |
+| Mixed | INT8 decoder | 30.89 | 34.68 | 25,588 |
+
+The decoder reduced peak memory in both workloads. Its latency advantage
+varied, so it remains optional. Across 1,249 inputs, forced FP32 and
+automatic output matched the old default and explicit INT8 output from
+`e0eb0a5`, respectively, byte for byte. All durations matched. The decoder
+gave identical PCM with one and two threads. Across 302,145 frames there
+were no voicing changes and the largest pitch deviation was 0.000062 Hz
+or less.
+
+Against automatic mode the decoder reached a median PCM signal-to-error
+ratio of 77.99 dB. One sentence (“Im Kinderzimmer kannst du jetzt lüften.”)
+was 0.202 dB quieter, giving 32.77 dB before and 76.99 dB after fitting
+a single gain to the reference. All other sentences reached at least
+71.54 dB without adjustment. Listening tests remain important.
+
+### Two-pass INT8 audio head at `e0eb0a5`
+
+The measurements below predate automatic selection. In that build,
+the default was FP32 and `--int8` enabled the head.
 
 The model already stores each weight row as signed bytes and a scale.
 INT8 mode keeps these bytes for the eleven dense audio head projections.
@@ -34,7 +76,7 @@ was 10 PCM units (−70.31 dBFS), and the highest error RMS across
 non-overlapping 20 ms windows was −83.62 dBFS. These objective results do
 not establish perceptual transparency. No listening test was performed.
 All lengths matched. One and two INT8 threads produced byte-identical PCM
-for every text, and the new default matched the previous build exactly.
+for every text, and the FP32 default matched the previous build exactly.
 
 On an M3 Pro running ARM64 Linux with a two-CPU quota and 512 MiB of memory,
 146 paired requests per setting with four warm-ups and alternating order

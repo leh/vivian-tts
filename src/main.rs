@@ -9,7 +9,7 @@ mod simd;
 mod text;
 use anyhow::{ensure, Result};
 use clap::Parser;
-use model::Model;
+use model::{Model, Precision};
 use std::io::{BufRead, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use text::Frontend;
@@ -33,9 +33,15 @@ struct Args {
     /// Maximum number of synthesis threads (1 or 2)
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u8).range(1..=2))]
     kerne: u8,
-    /// Experimental two-pass INT8 audio head (requires ARM64 dot product)
+    /// Require the INT8 audio head (automatic on ARM64 with dot product)
     #[arg(long, conflicts_with = "features")]
     int8: bool,
+    /// Force floating-point synthesis on all CPUs
+    #[arg(long, conflicts_with_all = ["int8", "int8_decoder", "features"])]
+    fp32: bool,
+    /// Also use the experimental INT8 acoustic decoder (requires ARM64 dot product)
+    #[arg(long, conflicts_with = "features")]
+    int8_decoder: bool,
     /// Read one line at a time from stdin and print its model features as JSON
     #[arg(long, conflicts_with_all = ["text", "ausgabe"])]
     features: bool,
@@ -110,12 +116,25 @@ impl Engine {
         audio::pcm(y)
     }
 }
+impl Args {
+    fn precision(&self, supported: bool) -> Result<Precision> {
+        ensure!(
+            supported || !(self.int8 || self.int8_decoder),
+            "INT8 benötigt ARM64 mit Dot-Product-Erweiterung"
+        );
+        Ok(if self.fp32 || !supported {
+            Precision::Fp32
+        } else if self.int8_decoder {
+            Precision::Decoder
+        } else {
+            Precision::Head
+        })
+    }
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
-    ensure!(
-        !args.int8 || model::supports_int8(),
-        "--int8 benötigt ARM64 mit Dot-Product-Erweiterung"
-    );
+    let precision = args.precision(model::supports_int8())?;
     let m = meta();
     let mut front = Frontend::new(m.clone())?;
     if args.features {
@@ -126,7 +145,7 @@ fn main() -> Result<()> {
     }
     let mut engine = Engine {
         front,
-        model: Model::new(&m, args.int8),
+        model: Model::new(&m, precision),
         dual: args.kerne == 2,
     };
     if args.server {
@@ -167,4 +186,26 @@ fn cli_modes() {
     assert!(Args::try_parse_from(["vivian", "--hauch", "-o", "a.wav", "Hallo"]).is_err());
     assert!(Args::try_parse_from(["vivian", "Hallo"]).is_err());
     assert!(Args::try_parse_from(["vivian", "-o", "a.wav", "--", "-3 °C"]).is_ok());
+}
+
+#[test]
+fn precision_selection() {
+    let parse = |flag: &str| Args::try_parse_from(["vivian", "--server", flag]).unwrap();
+    let auto = Args::try_parse_from(["vivian", "--server"]).unwrap();
+    assert_eq!(auto.precision(false).unwrap(), Precision::Fp32);
+    assert_eq!(auto.precision(true).unwrap(), Precision::Head);
+    for supported in [false, true] {
+        assert_eq!(
+            parse("--fp32").precision(supported).unwrap(),
+            Precision::Fp32
+        );
+    }
+    for (flag, mode) in [
+        ("--int8", Precision::Head),
+        ("--int8-decoder", Precision::Decoder),
+    ] {
+        assert!(parse(flag).precision(false).is_err());
+        assert_eq!(parse(flag).precision(true).unwrap(), mode);
+        assert!(Args::try_parse_from(["vivian", "--server", flag, "--fp32"]).is_err());
+    }
 }

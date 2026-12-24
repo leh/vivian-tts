@@ -33,10 +33,10 @@ def measure(port, text):
     return elapsed, pcm
 
 
-def run(binary, threads, runs, pause, int8):
+def run(binary, threads, runs, pause, precision):
     cmd = [binary, "--server", "--port", "0", "--kerne", str(threads)]
-    if int8:
-        cmd.append("--int8")
+    if precision:
+        cmd.append(precision)
     times = []
     digest = hashlib.sha256()
     seconds = 0
@@ -69,14 +69,20 @@ if __name__ == "__main__":
     parser.add_argument(
         "--pause", type=float, default=0, help="Idle seconds before each request"
     )
-    parser.add_argument(
-        "--int8", action="store_true", help="Use the experimental ARM64 INT8 head"
-    )
+    modes = parser.add_mutually_exclusive_group()
+    for flag, help_text in [
+        ("--fp32", "Force floating-point synthesis"),
+        ("--int8", "Require the ARM64 INT8 audio head"),
+        ("--int8-decoder", "Also use the experimental ARM64 INT8 decoder"),
+    ]:
+        modes.add_argument(
+            flag, dest="precision", action="store_const", const=flag, help=help_text
+        )
     args = parser.parse_args()
     if args.runs < 1 or args.pause < 0:
         parser.error("Use positive runs and nonnegative pause")
     executable = Path(__file__).resolve().with_name("vivian")
-    hashes = [run(executable, n, args.runs, args.pause, args.int8) for n in (1, 2)]
+    hashes = [run(executable, n, args.runs, args.pause, args.precision) for n in (1, 2)]
     if hashes[0] != hashes[1]:
         raise SystemExit("Audio differs between thread counts")
     print("Identical PCM for both thread counts.")

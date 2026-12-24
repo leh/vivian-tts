@@ -118,9 +118,27 @@ pub fn supports_int8() -> bool {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Precision {
+    Fp32,
+    Head,
+    Decoder,
+}
+
+impl Precision {
+    // Only the four large temporal convolutions and aligned adapter
+    // projections benefit here. Leave the final pitch projection in FP32.
+    fn quantize(self, key: &str) -> bool {
+        (self != Self::Fp32 && key.starts_with("kopf."))
+            || (self == Self::Decoder
+                && ((key.starts_with("text.spectral.") && key.ends_with(".conv.weight"))
+                    || key.starts_with("adapter.net.")))
+    }
+}
+
 impl Model {
-    pub fn new(meta: &Value, int8: bool) -> Self {
-        assert!(!int8 || supports_int8());
+    pub fn new(meta: &Value, precision: Precision) -> Self {
+        assert!(precision == Precision::Fp32 || supports_int8());
         let mut data = &include_bytes!("../assets/model.bin")[..];
         let mut weights = HashMap::new();
         for layer in meta["layers"].as_array().unwrap() {
@@ -144,10 +162,8 @@ impl Model {
             let mut quantized = None;
             if shape.len() > 1 {
                 let size = width * rows;
-                // Only the dense audio head projections use signed bytes.
-                // Keep duration, pitch, and depthwise filters in FP32.
-                if int8
-                    && key.starts_with("kopf.")
+                // Duration prediction and depthwise filters always stay in FP32.
+                if precision.quantize(key)
                     && shape[1] > 1
                     && width.is_multiple_of(4)
                     && width <= 896
@@ -158,6 +174,7 @@ impl Model {
                             &data[..size],
                             std::mem::take(&mut v),
                             width,
+                            key.starts_with("text."),
                         ));
                     }
                 } else {
@@ -477,7 +494,7 @@ impl Model {
 #[test]
 #[ignore = "tools/export.py"]
 fn layers() {
-    let mut model = Model::new(&crate::meta(), false);
+    let mut model = Model::new(&crate::meta(), Precision::Fp32);
     model.trace = true;
     let inp = crate::audio::vector("input")
         .as_chunks::<7>()
@@ -488,11 +505,20 @@ fn layers() {
     let y = model.render(&inp, 19, || false);
     crate::audio::compare("audio", &y, 40.);
     if supports_int8() {
-        let quantized = Model::new(&crate::meta(), true);
+        let quantized = Model::new(&crate::meta(), Precision::Head);
         model.trace = false;
         let frames = model.expand(&inp);
         assert_eq!(frames, quantized.expand(&inp));
         assert_eq!(model.decode(&frames), quantized.decode(&frames));
+        let decoder = Model::new(&crate::meta(), Precision::Decoder);
+        assert_eq!(frames, decoder.expand(&inp));
+        let (_, pitch) = model.decode(&frames);
+        let (_, approx) = decoder.decode(&frames);
+        assert_eq!(pitch.len(), approx.len());
+        for (a, b) in pitch.iter().zip(approx) {
+            assert_eq!(*a > 0., b > 0.);
+            assert!((a - b).abs() < 0.01);
+        }
         let actual = quantized.render(&inp, 19, || true);
         assert_eq!(actual.len(), y.len());
         let signal = y.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>();
@@ -510,7 +536,7 @@ fn layers() {
 #[test]
 fn embedded_voice() {
     let meta = crate::meta();
-    let model = Model::new(&meta, false);
+    let model = Model::new(&meta, Precision::Fp32);
     let vocab = meta["vocab"].as_object().unwrap();
     assert_eq!(model.weights["text.phoneme.weight"].rows, vocab.len());
     for (id, symbol) in ["<pad>", "<unk>", "<start>", "<ende>"].iter().enumerate() {
@@ -557,13 +583,13 @@ fn normalization_matches_scalar_rows() {
 
 #[test]
 fn split_head_matches_whole_segment() {
-    for int8 in [false, true] {
-        if int8 && !supports_int8() {
+    for mode in [Precision::Fp32, Precision::Head] {
+        if mode != Precision::Fp32 && !supports_int8() {
             continue;
         }
-        let model = Model::new(&crate::meta(), int8);
+        let model = Model::new(&crate::meta(), mode);
         #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
-        if int8 {
+        if mode == Precision::Head {
             assert_eq!(
                 model
                     .weights
@@ -586,13 +612,29 @@ fn split_head_matches_whole_segment() {
 
 #[test]
 fn split_decoder_matches_whole_segment() {
-    let model = Model::new(&crate::meta(), false);
-    for frames in [128, 129, 173, 321] {
-        let input: Vec<_> = (0..frames * 116)
-            .map(|i| (i as f32 * 0.013).sin())
-            .collect();
-        let full = model.decode(&input);
-        let split = model.split_decode(&input);
-        assert!(full == split, "decoder changed at {frames} frames");
+    for mode in [Precision::Fp32, Precision::Decoder] {
+        if mode == Precision::Decoder && !supports_int8() {
+            continue;
+        }
+        let model = Model::new(&crate::meta(), mode);
+        #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+        if mode == Precision::Decoder {
+            assert_eq!(
+                model
+                    .weights
+                    .values()
+                    .filter(|w| w.quantized.is_some())
+                    .count(),
+                17
+            );
+        }
+        for frames in [128, 129, 173, 321] {
+            let input: Vec<_> = (0..frames * 116)
+                .map(|i| (i as f32 * 0.013).sin())
+                .collect();
+            let full = model.decode(&input);
+            let split = model.split_decode(&input);
+            assert!(full == split, "decoder changed at {frames} frames");
+        }
     }
 }

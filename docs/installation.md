@@ -50,22 +50,25 @@ python3 bench-device.py
 python3 bench-device.py --runs 5 --pause 5
 ```
 
-### Experimental ARM64 INT8 mode
+### ARM64 precision selection
 
-If your ARM64 CPU supports the dot product extension, try the optional
-two-pass INT8 audio head. Compare timings on your device and listen to
-your usual announcements before enabling it permanently. It can change
-individual samples. The default uses floating-point synthesis. Both
-modes use the same voice, duration and pitch model.
+Vivian automatically uses the two-pass INT8 audio head on ARM64 processors
+with NEON and the dot product extension. Other processors use FP32.
+Use `--fp32` to reproduce the previous default. Explicit `--int8` requires
+hardware support and exits with an error if it is missing.
+
+`--int8-decoder` enables the INT8 head and six additional projections in
+the acoustic decoder. This experimental option requires the same hardware.
+It can change the output level slightly. Compare speed and sound on your
+device before enabling it. Both WAV output and server mode accept these
+options. Use `--fp32` separately from either INT8 flag.
 
 ```sh
-python3 bench-device.py --int8
-./vivian --server --kerne 2 --int8
+python3 bench-device.py --fp32
+python3 bench-device.py
+python3 bench-device.py --int8-decoder
+./vivian --server --kerne 2 --int8-decoder
 ```
-
-The benchmark checks identical output between thread counts within the
-selected mode. If Vivian reports that the extension is unavailable,
-omit `--int8`. The default binary works without the extension.
 
 ## Start the Wyoming server
 

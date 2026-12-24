@@ -2,7 +2,8 @@
 
 ## 1.0.1 (unreleased)
 
-- Add experimental `--int8` synthesis for ARM64 CPUs with dot product support. This reduces memory use and can change PCM samples. The default stays in FP32.
+- Select the INT8 audio head automatically on ARM64 with NEON and dot product support. Other CPUs use FP32. Use `--fp32` for the previous output or `--int8` to require hardware support.
+- Add experimental `--int8-decoder` for six acoustic decoder projections alongside the INT8 audio head. Both benchmark tools accept all three flags.
 - Package a Linux ARM64 build for 64-bit Raspberry Pi OS with a standalone latency benchmark.
 - Speed up individual announcements with `--kerne 2`, precompute overlap normalization and reuse the fixed noise prefix in segments longer than four seconds.
 - Schedule longer segments first with `--kerne 2` and share acoustic decoding when the second thread becomes available.
