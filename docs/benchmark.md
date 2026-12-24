@@ -8,7 +8,20 @@ in the extracted package to compare one and two threads on the device.
 server for each setting, warms it up and compares the complete PCM streams.
 It measures from sending each request through receipt of audio-stop.
 
-### Automatic INT8 selection and experimental acoustic decoder
+### Voiced offsets
+
+At the last voiced frame the phase stops advancing halfway through the
+frame. A large harmonic sum held for the remaining 150 samples can produce
+a click. Vivian now fades the periodic source over the preceding 24 samples
+and zeros the held part. Noise modulation and frame timing stay intact.
+In “Der Filter wurde am Sonntag gewechselt.” the peak between 915 and
+918 ms dropped from −1.01 to −15.27 dBFS in FP32. The comparison tools
+apply the same envelope to the Python excitation during tests only.
+The original reference files are unchanged.
+
+### Automatic INT8 selection and experimental acoustic decoder at `21fb7d7`
+
+These measurements predate the voiced-offset correction.
 
 ARM64 with NEON and dot product support selects the INT8 audio head
 automatically. All other CPUs use FP32. Compare the default with

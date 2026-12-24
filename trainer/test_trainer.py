@@ -15,7 +15,7 @@ import numpy as np
 import soundfile as sf
 import torch
 
-from tools.export import Vivian, default_model, export
+from tools.export import Vivian, default_model, export, reference_with_fade
 
 from .alignment import assign, rescale
 from .checkpoint import initialize, pack
@@ -173,9 +173,8 @@ class TrainerTest(unittest.TestCase):
         with wave.open(str(name)) as f:
             self.assertEqual(f.getparams()[:3], (1, 2, 24000))
             actual = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2")
-        expected = np.frombuffer(pcm(trained.say(text)), dtype="<i2").astype(
-            float
-        )
+        with reference_with_fade():
+            expected = np.frombuffer(pcm(trained.say(text)), dtype="<i2").astype(float)
         self.assertEqual(len(expected), len(actual))
         self.assertGreater(
             np.linalg.norm(expected), 300 * np.linalg.norm(expected - actual)

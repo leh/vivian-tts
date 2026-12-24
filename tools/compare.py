@@ -7,6 +7,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
+from export import reference_with_fade
 from vivian_cpu import Vivian, default_model, loudness, pcm
 
 m = Vivian(default_model())
@@ -40,6 +41,9 @@ def render(t):
         return data
 
 
+offset_probe = "Der Filter wurde am Sonntag gewechselt."
+multi_probe = "Guten Morgen. Das Licht ist an. Die Pumpe läuft."
+
 for group in ("dev", "test", "probe"):
     texts = (
         Path(f"referenz/{group}.txt").read_text().splitlines()
@@ -51,7 +55,8 @@ for group in ("dev", "test", "probe"):
             "Der Geschirrspüler ist fertig.",
             "Das Garagentor ist noch offen.",
             "Die Anlage erzeugt 3,5 kWh.",
-            "Guten Morgen. Das Licht ist an. Die Pumpe läuft.",
+            multi_probe,
+            offset_probe,
         ]
     )
     clips = []
@@ -59,7 +64,8 @@ for group in ("dev", "test", "probe"):
     levels = []
     rendered = []
     for i, t in enumerate(texts):
-        ref = pcm(m.say(t))
+        with reference_with_fade():
+            ref = pcm(m.say(t))
         data = render(t)
         x, y = map(asfloat, (ref, data))
         assert len(x) == len(y), (t, len(x), len(y))
@@ -68,7 +74,10 @@ for group in ("dev", "test", "probe"):
         snr = 10 * np.log10(x @ x / max((x - y) @ (x - y), 1e-20))
         levels.append(level)
         scores.append(snr)
-        if group != "probe" or i < 6:
+        if t == offset_probe:
+            # The frozen harmonic peak reached 0.89 at 917 ms in FP32.
+            assert np.max(np.abs(y[915 * 24 : 918 * 24])) < 0.35
+        if group != "probe" or t != multi_probe:
             assert snr > 55, (t, snr)
         print(group, i, len(x), round(level, 3), round(snr, 2), t)
         rendered.append(data)

@@ -54,7 +54,7 @@ python3 bench-device.py --runs 5 --pause 5
 
 Vivian automatically uses the two-pass INT8 audio head on ARM64 processors
 with NEON and the dot product extension. Other processors use FP32.
-Use `--fp32` to reproduce the previous default. Explicit `--int8` requires
+Use `--fp32` to force floating-point synthesis. Explicit `--int8` requires
 hardware support and exits with an error if it is missing.
 
 `--int8-decoder` enables the INT8 head and six additional projections in

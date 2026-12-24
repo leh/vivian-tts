@@ -5,12 +5,13 @@ import json
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "referenz/Vivian-HA"))
-from vivian_cpu import Vivian, default_model, excitation
+from vivian_cpu import Vivian, default_model, excitation, source
 from vivian_lautung import APPROX, PRONUNCIATIONS
 from zahlen import MONTHS, ONES, TENS, UNITS
 
@@ -59,6 +60,21 @@ def write_assets(folder, archive):
             excitation(96000, seed)[0].astype("<f4").tofile(stream)
 
 
+def reference_with_fade():
+    """Apply the intentional voiced-offset change only during reference renders."""
+
+    def faded_source(f0):
+        harmonic, cycles, voiced = source(f0)
+        ends = np.flatnonzero((f0 > 10) & (np.r_[f0[1:], 0] == 0))
+        frames = harmonic.reshape(-1, 300)
+        t = np.linspace(0, 1, 24)
+        frames[ends, 126:150] *= 1 - 3 * t**2 + 2 * t**3
+        frames[ends, 150:] = 0
+        return harmonic, cycles, voiced
+
+    return patch("vivian_cpu.source", faded_source)
+
+
 def vectors():
     model = Vivian(default_model())
     folder = Path("target/vectors")
@@ -82,7 +98,8 @@ def vectors():
         setattr(model, method, recording(getattr(model, method)))
     z, f0 = model.acoustic(inputs)
     save("f0", f0)
-    save("audio", model.audio(z, f0, *excitation(len(z) * 300, 19)))
+    with reference_with_fade():
+        save("audio", model.audio(z, f0, *excitation(len(z) * 300, 19)))
 
 
 if __name__ == "__main__":

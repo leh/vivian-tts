@@ -2,7 +2,8 @@
 
 ## 1.0.1 (unreleased)
 
-- Select the INT8 audio head automatically on ARM64 with NEON and dot product support. Other CPUs use FP32. Use `--fp32` for the previous output or `--int8` to require hardware support.
+- Prevent clicks when voicing stops, including in “Der Filter wurde am Sonntag gewechselt.” This changes the waveform in all precision modes.
+- Select the INT8 audio head automatically on ARM64 with NEON and dot product support. Other CPUs use FP32. Use `--fp32` for floating-point synthesis or `--int8` to require hardware support.
 - Add experimental `--int8-decoder` for six acoustic decoder projections alongside the INT8 audio head. Both benchmark tools accept all three flags.
 - Package a Linux ARM64 build for 64-bit Raspberry Pi OS with a standalone latency benchmark.
 - Speed up individual announcements with `--kerne 2`, precompute overlap normalization and reuse the fixed noise prefix in segments longer than four seconds.

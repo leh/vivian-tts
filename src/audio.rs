@@ -423,7 +423,7 @@ struct Source<'a> {
 }
 
 impl Source<'_> {
-    fn excite(&self, r: usize, channels: [&mut [f32; 300]; 5]) {
+    fn excite(&self, r: usize, mut channels: [&mut [f32; 300]; 5]) {
         let v = self.f0[r];
         if v <= 10. {
             for x in channels {
@@ -448,11 +448,42 @@ impl Source<'_> {
         }
         excite(
             self.noise[r * 300..].first_chunk().unwrap(),
-            channels,
+            channels.each_mut().map(|x| &mut **x),
             &phase,
             k,
         );
+        // At the last voiced frame centre, the next F0 is zero. Holding
+        // the harmonic sum there for 150 samples can turn a glottal peak
+        // into a 6.25 ms rectangular pulse. Fade only the periodic source
+        // over the preceding millisecond, preserving the modulated noise.
+        if self.f0.get(r + 1).copied().unwrap_or_default() == 0. {
+            let harmonic = &mut channels[4];
+            for (i, sample) in harmonic[126..150].iter_mut().enumerate() {
+                let t = (23 - i) as f32 / 23.;
+                *sample *= t * t * (3. - 2. * t);
+            }
+            harmonic[150..].fill(0.);
+        }
     }
+}
+
+#[test]
+fn voiced_offset_does_not_hold_a_glottal_peak() {
+    // Phase at the end of “wurde” in “Der Filter wurde am Sonntag gewechselt.”
+    let mut source = Source {
+        f0: &[192.06104, 188.09535, 0.],
+        starts: &[0.6586754, 0.009867286, 0.009867286],
+        noise: &[1.; 900],
+    };
+    let mut ending = [[0.; 300]; 5];
+    source.excite(1, ending.each_mut());
+    assert_eq!(ending[4][149..], [0.; 151]);
+    source.f0 = &[192.06104, 188.09535, 188.09535];
+    let mut sustained = [[0.; 300]; 5];
+    source.excite(1, sustained.each_mut());
+    assert_eq!(ending[4][..126], sustained[4][..126]);
+    assert!(sustained[4][150..].iter().any(|v| v.abs() > 1.));
+    assert!(ending[0][150..].iter().all(|v| v.abs() > 0.9));
 }
 
 pub struct Synth {
