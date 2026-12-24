@@ -7,6 +7,9 @@ struct Tensor {
     v: Vec<f32>,
     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
     packed: bool,
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    quantized: Option<crate::dotprod::Projection>,
+    width: usize,
     rows: usize,
     k: usize,
 }
@@ -104,8 +107,20 @@ crate::simd::kernel! {
     }
 }
 
+pub fn supports_int8() -> bool {
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    {
+        std::arch::is_aarch64_feature_detected!("dotprod")
+    }
+    #[cfg(not(all(target_arch = "aarch64", target_feature = "neon")))]
+    {
+        false
+    }
+}
+
 impl Model {
-    pub fn new(meta: &Value) -> Self {
+    pub fn new(meta: &Value, int8: bool) -> Self {
+        assert!(!int8 || supports_int8());
         let mut data = &include_bytes!("../assets/model.bin")[..];
         let mut weights = HashMap::new();
         for layer in meta["layers"].as_array().unwrap() {
@@ -124,14 +139,34 @@ impl Model {
                 .map(|p| f32::from_le_bytes(*p))
                 .collect();
             data = &data[rows * 4..];
+            let width = shape[1..].iter().product::<usize>();
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            let mut quantized = None;
             if shape.len() > 1 {
-                let d = shape[1..].iter().product::<usize>();
-                let size = d * rows;
-                v = data[..size]
-                    .chunks_exact(d)
-                    .zip(v)
-                    .flat_map(|(row, s)| row.iter().map(move |&a| a as i8 as f32 * s))
-                    .collect();
+                let size = width * rows;
+                // Only the dense audio head projections use signed bytes.
+                // Keep duration, pitch, and depthwise filters in FP32.
+                if int8
+                    && key.starts_with("kopf.")
+                    && shape[1] > 1
+                    && width.is_multiple_of(4)
+                    && width <= 896
+                {
+                    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                    {
+                        quantized = Some(crate::dotprod::Projection::new(
+                            &data[..size],
+                            std::mem::take(&mut v),
+                            width,
+                        ));
+                    }
+                } else {
+                    v = data[..size]
+                        .chunks_exact(width)
+                        .zip(v)
+                        .flat_map(|(row, s)| row.iter().map(move |&a| a as i8 as f32 * s))
+                        .collect();
+                }
                 data = &data[size..];
             }
             // Store depthwise filter coefficients contiguously at each time step for SIMD.
@@ -144,7 +179,7 @@ impl Model {
                 }
             }
             #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
-            let packed = rows.is_multiple_of(8)
+            let packed = quantized.is_none() && rows.is_multiple_of(8)
                 && shape.len() >= 2
                 && shape[1] >= 64
                 // Embeddings are indexed directly, even if a future vocabulary
@@ -161,6 +196,9 @@ impl Model {
                     v,
                     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
                     packed,
+                    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                    quantized,
+                    width,
                     rows,
                     k: *shape.get(2).unwrap_or(&1),
                 },
@@ -199,7 +237,7 @@ impl Model {
         let w = &self.weights[&format!("{key}.weight")];
         let b = self.w(&format!("{key}.bias"));
         let n = w.rows;
-        let k = w.v.len() / n;
+        let k = w.width;
         let dw = w.k > 1 && k == w.k;
         let channels = if dw { n } else { k / w.k };
         assert_eq!(x.len() % channels, 0);
@@ -232,11 +270,17 @@ impl Model {
                 &buf
             };
             #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            if let Some(projection) = &w.quantized {
+                projection.project(a, stride, &mut y, b);
+                return self.check(key, y);
+            }
+            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
             if w.packed {
                 assert_eq!(b.len(), n);
                 crate::neon::project(a, stride, &w.v, &mut y, b);
                 return self.check(key, y);
             }
+            assert_eq!(w.v.len(), n * k);
             // SAFETY: a holds m windows of width k, w is n×k and y is a separate m×n buffer.
             unsafe {
                 matrixmultiply::sgemm(
@@ -433,7 +477,7 @@ impl Model {
 #[test]
 #[ignore = "tools/export.py"]
 fn layers() {
-    let mut model = Model::new(&crate::meta());
+    let mut model = Model::new(&crate::meta(), false);
     model.trace = true;
     let inp = crate::audio::vector("input")
         .as_chunks::<7>()
@@ -443,12 +487,30 @@ fn layers() {
         .collect();
     let y = model.render(&inp, 19, || false);
     crate::audio::compare("audio", &y, 40.);
+    if supports_int8() {
+        let quantized = Model::new(&crate::meta(), true);
+        model.trace = false;
+        let frames = model.expand(&inp);
+        assert_eq!(frames, quantized.expand(&inp));
+        assert_eq!(model.decode(&frames), quantized.decode(&frames));
+        let actual = quantized.render(&inp, 19, || true);
+        assert_eq!(actual.len(), y.len());
+        let signal = y.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>();
+        let error = y
+            .iter()
+            .zip(actual)
+            .map(|(&a, b)| f64::from(a - b).powi(2))
+            .sum::<f64>();
+        let snr = 10. * (signal / error).log10();
+        eprintln!("INT8 vs FP32 before normalization: {snr:.2} dB");
+        assert!(snr > 65.);
+    }
 }
 
 #[test]
 fn embedded_voice() {
     let meta = crate::meta();
-    let model = Model::new(&meta);
+    let model = Model::new(&meta, false);
     let vocab = meta["vocab"].as_object().unwrap();
     assert_eq!(model.weights["text.phoneme.weight"].rows, vocab.len());
     for (id, symbol) in ["<pad>", "<unk>", "<start>", "<ende>"].iter().enumerate() {
@@ -495,20 +557,36 @@ fn normalization_matches_scalar_rows() {
 
 #[test]
 fn split_head_matches_whole_segment() {
-    let model = Model::new(&crate::meta());
-    for frames in [80, 81, 173, 321] {
-        let z: Vec<_> = (0..frames * 128)
-            .map(|i| (i as f32 * 0.013).sin())
-            .collect();
-        let full = model.head(&z, 0, 0);
-        let split = model.split_head(&z);
-        assert!(full == split, "head changed at {frames} frames");
+    for int8 in [false, true] {
+        if int8 && !supports_int8() {
+            continue;
+        }
+        let model = Model::new(&crate::meta(), int8);
+        #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+        if int8 {
+            assert_eq!(
+                model
+                    .weights
+                    .values()
+                    .filter(|w| w.quantized.is_some())
+                    .count(),
+                11
+            );
+        }
+        for frames in [80, 81, 173, 321] {
+            let z: Vec<_> = (0..frames * 128)
+                .map(|i| (i as f32 * 0.013).sin())
+                .collect();
+            let full = model.head(&z, 0, 0);
+            let split = model.split_head(&z);
+            assert!(full == split, "head changed at {frames} frames");
+        }
     }
 }
 
 #[test]
 fn split_decoder_matches_whole_segment() {
-    let model = Model::new(&crate::meta());
+    let model = Model::new(&crate::meta(), false);
     for frames in [128, 129, 173, 321] {
         let input: Vec<_> = (0..frames * 116)
             .map(|i| (i as f32 * 0.013).sin())

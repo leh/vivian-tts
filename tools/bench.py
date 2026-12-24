@@ -59,9 +59,11 @@ def summary(samples):
     return f"Median {statistics.median(samples) * 1000:.2f} P95 {p95 * 1000:.2f} ms"
 
 
-async def run(binary, cores, check=False, workload="2", runs=100):
+async def run(binary, cores, check=False, workload="2", runs=100, int8=False):
     ref = binary == "python"
     cmd = [sys.executable, "-B", server.__file__] if ref else [binary, "--server"]
+    if int8:
+        cmd.append("--int8")
     now = time.perf_counter
     start = now()
     proc = await asyncio.create_subprocess_exec(
@@ -141,7 +143,12 @@ if __name__ == "__main__":
         "--workload", choices=["1", "2", "3", "8", "32", "long", "mixed"], default="2"
     )
     parser.add_argument("--runs", type=int, default=100)
+    parser.add_argument(
+        "--int8", action="store_true", help="Use the experimental ARM64 INT8 head"
+    )
     args = parser.parse_args()
+    if args.int8 and args.binary == "python":
+        parser.error("--int8 requires the ARM64 Rust binary")
     if args.runs < 1:
         parser.error("--runs must be positive")
     asyncio.run(run(**vars(args)))

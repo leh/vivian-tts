@@ -33,14 +33,19 @@ def measure(port, text):
     return elapsed, pcm
 
 
-def run(binary, threads, runs, pause):
+def run(binary, threads, runs, pause, int8):
     cmd = [binary, "--server", "--port", "0", "--kerne", str(threads)]
+    if int8:
+        cmd.append("--int8")
     times = []
     digest = hashlib.sha256()
     seconds = 0
     with subprocess.Popen(cmd, stdout=subprocess.PIPE) as server:
         try:
-            port = int(server.stdout.readline().rsplit(b":", 1)[-1])
+            ready = server.stdout.readline()
+            if not ready:
+                raise SystemExit("Server did not start")
+            port = int(ready.rsplit(b":", 1)[-1])
             measure(port, "Guten Morgen.")
             for i in range(runs):
                 time.sleep(pause)
@@ -64,11 +69,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--pause", type=float, default=0, help="Idle seconds before each request"
     )
+    parser.add_argument(
+        "--int8", action="store_true", help="Use the experimental ARM64 INT8 head"
+    )
     args = parser.parse_args()
     if args.runs < 1 or args.pause < 0:
         parser.error("Use positive runs and nonnegative pause")
     executable = Path(__file__).resolve().with_name("vivian")
-    hashes = [run(executable, n, args.runs, args.pause) for n in (1, 2)]
+    hashes = [run(executable, n, args.runs, args.pause, args.int8) for n in (1, 2)]
     if hashes[0] != hashes[1]:
         raise SystemExit("Audio differs between thread counts")
     print("Identical PCM for both thread counts.")

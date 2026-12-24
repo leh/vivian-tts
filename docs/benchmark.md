@@ -8,6 +8,59 @@ in the extracted package to compare one and two threads on the device.
 server for each setting, warms it up and compares the complete PCM streams.
 It measures from sending each request through receipt of audio-stop.
 
+### Optional two-pass INT8 audio head
+
+On ARM64 CPUs with dot product support, compare `python3 bench-device.py`
+and `python3 bench-device.py --int8` in the extracted package. In a source
+checkout, add `--int8` to the Rust benchmark command, for example
+`python3 tools/bench.py ./vivian 2 --workload mixed --runs 25 --int8`.
+The FP32 path remains the default.
+
+The model already stores each weight row as signed bytes and a scale.
+INT8 mode keeps these bytes for the eleven dense audio head projections.
+Each frame has its own activation scale, so splitting the head across
+threads does not change it. With scaled activation u in [-127, 127], the
+kernel computes two integer dot products with the same weights. The first
+uses h = round-to-even(u) and the second uses round-to-even(254 × (u − h)). It combines the results in FP32 with the second
+term divided by 254, then applies both scales and the bias. Pitch, duration,
+depthwise filters, nonlinearities and spectral synthesis stay in FP32.
+
+A single-pass prototype reached only 36.3 dB median PCM signal-to-error
+ratio on 24 long sentences. We discarded it. In the packaged two-pass
+build the median was 79.77 dB across 1,249 inputs against the FP32 build
+at `1b6068c`. The fifth percentile was 79.05 dB and the minimum was 76.45 dB
+(“Der Filter wurde am Sonntag gewechselt.”). The maximum absolute error
+was 10 PCM units (−70.31 dBFS), and the highest error RMS across
+non-overlapping 20 ms windows was −83.62 dBFS. These objective results do
+not establish perceptual transparency. No listening test was performed.
+All lengths matched. One and two INT8 threads produced byte-identical PCM
+for every text, and the new default matched the previous build exactly.
+
+On an M3 Pro running ARM64 Linux with a two-CPU quota and 512 MiB of memory,
+146 paired requests per setting with four warm-ups and alternating order
+gave the following median times in ms. Both servers used `VIVIAN_PROFILE=1`
+and persistent Wyoming connections. Head time includes activation encoding.
+
+| Threads | Workload | FP32 head | INT8 head | FP32 total | INT8 total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Clock | 2.985 | 2.290 | 6.886 | 6.225 |
+| 1 | Long sentence | 9.993 | 7.688 | 23.941 | 21.713 |
+| 2 | Clock | 2.050 | 1.556 | 5.591 | 5.041 |
+| 2 | Long sentence | 5.445 | 4.198 | 14.162 | 12.921 |
+
+With profiling disabled, three alternating rounds of 25 requests using
+two threads gave these medians of run statistics. Latencies are in ms
+and peak server RSS is in MiB.
+
+| Workload | FP32 median | INT8 median | FP32 P95 | INT8 P95 | FP32 RSS | INT8 RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Long sentence | 13.62 | 12.34 | 14.53 | 13.29 | 27.3 | 23.9 |
+| Eight mixed lengths | 34.49 | 30.91 | 37.99 | 33.79 | 29.7 | 25.8 |
+
+QEMU's Cortex-A76 model rendered the same INT8 WAV as native ARM64.
+Cortex-A72 ran the default and rejected the optional flag with a diagnostic.
+These are compatibility checks. No Raspberry Pi hardware was available.
+
 ### Bounded excitation buffers and FFT scheduling
 
 The five pitch-dependent channels used to require 480,000 bytes per second

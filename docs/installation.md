@@ -50,6 +50,23 @@ python3 bench-device.py
 python3 bench-device.py --runs 5 --pause 5
 ```
 
+### Experimental ARM64 INT8 mode
+
+If your ARM64 CPU supports the dot product extension, try the optional
+two-pass INT8 audio head. Compare timings on your device and listen to
+your usual announcements before enabling it permanently. It can change
+individual samples. The default uses floating-point synthesis. Both
+modes use the same voice, duration and pitch model.
+
+```sh
+python3 bench-device.py --int8
+./vivian --server --kerne 2 --int8
+```
+
+The benchmark checks identical output between thread counts within the
+selected mode. If Vivian reports that the extension is unavailable,
+omit `--int8`. The default binary works without the extension.
+
 ## Start the Wyoming server
 
 If Vivian and Home Assistant share a network namespace, use the default address `127.0.0.1` and port `10201`.

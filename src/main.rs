@@ -1,4 +1,6 @@
 mod audio;
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+mod dotprod;
 mod model;
 #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
 mod neon;
@@ -31,6 +33,9 @@ struct Args {
     /// Maximum number of synthesis threads (1 or 2)
     #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u8).range(1..=2))]
     kerne: u8,
+    /// Experimental two-pass INT8 audio head (requires ARM64 dot product)
+    #[arg(long, conflicts_with = "features")]
+    int8: bool,
     /// Read one line at a time from stdin and print its model features as JSON
     #[arg(long, conflicts_with_all = ["text", "ausgabe"])]
     features: bool,
@@ -107,6 +112,10 @@ impl Engine {
 }
 fn main() -> Result<()> {
     let args = Args::parse();
+    ensure!(
+        !args.int8 || model::supports_int8(),
+        "--int8 benötigt ARM64 mit Dot-Product-Erweiterung"
+    );
     let m = meta();
     let mut front = Frontend::new(m.clone())?;
     if args.features {
@@ -117,7 +126,7 @@ fn main() -> Result<()> {
     }
     let mut engine = Engine {
         front,
-        model: Model::new(&m),
+        model: Model::new(&m, args.int8),
         dual: args.kerne == 2,
     };
     if args.server {
