@@ -5,10 +5,13 @@ mkdir -p target
 stage=$(mktemp -d target/paket.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 cp "$1" "$stage/vivian"
-cp docs/installation.md "$stage/README.md"
 cp tools/pruefen.sh tools/bench-device.py LICENSE LICENSE-Paradee NOTICE "$stage/"
 arch=${3:-x86_64}
-python3 tools/licenses.py "$stage/LIZENZEN.txt" "$arch-unknown-linux-gnu"
+guide=docs/installation.md
+if [ "$arch" = armv6 ]; then guide=docs/pi-zero.md; fi
+cp "$guide" "$stage/README.md"
+. ./tools/linux-target.sh
+python3 tools/licenses.py "$stage/LIZENZEN.txt" "$target"
 archive=${2:-dist/Vivian-Linux-$arch.tar.gz}
 mkdir -p "$(dirname "$archive")"
 python3 tools/pack.py "$stage" "$archive"
