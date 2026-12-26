@@ -342,11 +342,32 @@ fn phase_sin(x: f32) -> f32 {
                     + z * (1. / 362880. + z * (-1. / 39916800. + z / 6227020800.))))))
 }
 
+// Both call sites stay within ±33 turns. At 1.5 * 2^23 the spacing
+// is one, so two VFP instructions replace a call to rintf on ARMv6.
+#[inline(always)]
+fn nearest_turn(x: f32) -> f32 {
+    if cfg!(all(target_arch = "arm", target_abi = "eabihf")) {
+        (x + 12582912.) - 12582912.
+    } else {
+        x.round_ties_even()
+    }
+}
+
+#[test]
+fn phase_rounding_matches_ties_even() {
+    for i in -34..=34 {
+        let half = i as f32 + 0.5;
+        for x in [half.next_down(), half, half.next_up()] {
+            assert_eq!(nearest_turn(x), x.round_ties_even());
+        }
+    }
+}
+
 // The harmonic multiplier is at most 65. Split pi to keep the residual
 // accurate when subtracting up to 33 half-turns.
 #[inline(always)]
 fn harmonic_sin(x: f32) -> f32 {
-    let turns = (x * std::f32::consts::FRAC_1_PI).round_ties_even();
+    let turns = nearest_turn(x * std::f32::consts::FRAC_1_PI);
     let reduced = (x - turns * 3.140625) - turns * 0.0009676536;
     let sign = (turns as i32 as u32) << 31;
     f32::from_bits(phase_sin(reduced).to_bits() ^ sign)
@@ -443,7 +464,7 @@ impl Source<'_> {
             for (offset, angle) in dst.iter_mut().enumerate() {
                 let p = ((first + offset) as f32 + 0.5) / 300. - 0.5;
                 let cyc = start + (p - i as f32).max(0.) * step;
-                *angle = PI * (cyc - cyc.round_ties_even());
+                *angle = PI * (cyc - nearest_turn(cyc));
             }
         }
         excite(

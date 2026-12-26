@@ -52,3 +52,61 @@ that reconstructed teacher samples match the reference exactly.
 The control reduces test mel error by 21%. Listen for consonant onsets
 and pitch transitions before deciding whether to train a separate small
 pitch branch. These metrics cannot establish perceptual equivalence.
+
+## INT8 export and Rust synthesis
+
+The export uses the standard asset format. It preserves the text encoder
+and duration weights, folds the output scales and offsets into the final
+linear layer and rounds the student matrices to symmetric signed INT8
+with one scale per output. Biases and normalization parameters stay in FP32.
+The model file shrinks from 1,815,444 to 526,804 bytes. The Rust runtime
+selects Nano when the embedded weights contain the Nano input projection.
+The standard voice remains separate.
+
+After training, build the local validation binary and the Pi binary in
+separate directories. Use the same environment as above and the
+[ARMv6 toolchain](pi-zero.md#cross-compile-from-the-repository).
+The build script refuses to overwrite a previously built executable.
+
+```sh
+"$PYTHON" tools/export-nano.py target/nano-v1
+mkdir -p target/nano-native
+cp -R target/nano-v1/assets target/nano-native/
+sh tools/build-voice.sh target/nano-native
+"$PYTHON" tools/check-nano.py target/nano-v1 target/nano-native/vivian
+sh tools/build-voice.sh target/nano-v1 armv6
+```
+
+The check compares 24 complete WAVs with independently rounded PyTorch
+weights. Native Rust with FP32 arithmetic achieved a minimum of 77.01 dB
+and a median of 83.20 dB SNR against that reference. This measures port
+accuracy. Comparing INT8 weights with the floating-point student in PyTorch
+gave 0.515 dB mean absolute mel error and four voicing changes in 3,979
+frames across three sentences. Listen especially to “Die Markise ist ganz
+ausgefahren.”, “Die Rollos bleiben bis halb neun geschlossen.” and “Der Zug
+fährt heute von Gleis drei.”
+
+## Pi Zero W Rev 1.1 measurements
+
+Both binaries ran on the same physical ARM1176 with one thread and
+`--smlad`. This kernel uses signed 16-bit operands for the INT8 weights
+and dynamically scaled activations. Each server warmed up once before
+ten battery announcements from 0 to 9 percent. P95 is the maximum of
+ten observations. The real-time factor includes 237.5 ms of padding.
+
+| Voice | Median (ms) | P95 (ms) | Audio seconds per second |
+| --- | ---: | ---: | ---: |
+| Vivian SMLAD | 1422.46 | 1499.78 | 1.619 |
+| Nano SMLAD | 541.86 | 584.95 | 4.243 |
+
+For a separate 168-frame battery profile, text took 62.03 ms, Nano
+157.77 ms and spectral synthesis 283.84 ms. The latter is now the
+largest component. On ARMv6 the phase calculation can round bounded
+turn counts directly using VFP instead of calling rintf per sample.
+
+A second experiment alternated builds in ABBA order. The new phase
+rounding produced medians of 548.29 and 531.89 ms, versus 556.70 and
+544.45 ms with the old code. All four runs had identical PCM hashes.
+The timing ranges overlap, so the incremental speedup remains uncertain.
+The eight additional ARM1176 emulator WAVs also matched byte for byte
+across the rounding change. No emulator timings are used here.

@@ -27,6 +27,7 @@ pub struct Model {
     weights: HashMap<String, Tensor>,
     synth: Synth,
     profile: bool,
+    nano: bool,
     #[cfg(test)]
     trace: bool,
 }
@@ -99,11 +100,11 @@ crate::simd::kernel! {
 }
 
 crate::simd::kernel! {
-    fn depthwise(x: &[f32], weights: &[f32], y: &mut [f32], n: usize, k: usize) {
+    fn depthwise(x: &[f32], weights: &[f32], y: &mut [f32], n: usize, k: usize, dilation: usize) {
         let m = y.len() / n;
         for t in 0..m {
             for s in 0..k {
-                let pos = (t + s).wrapping_sub(k / 2);
+                let pos = (t + s * dilation).wrapping_sub(k / 2 * dilation);
                 if pos < m {
                     let row = &mut y[t * n..(t + 1) * n];
                     let input = &x[pos * n..(pos + 1) * n];
@@ -145,7 +146,7 @@ impl Precision {
         }
     }
     fn quantize(self, key: &str, rows: usize, width: usize) -> bool {
-        let head = key.starts_with("kopf.");
+        let head = key.starts_with("kopf.") || key.starts_with("nano.");
         let adapter = key.starts_with("adapter.net.");
         match self {
             Self::Fp32 => false,
@@ -269,6 +270,7 @@ impl Model {
         }
         assert!(data.is_empty());
         Self {
+            nano: weights.contains_key("nano.start.weight"),
             weights,
             synth: Synth::new(),
             profile: std::env::var_os("VIVIAN_PROFILE").is_some(),
@@ -307,7 +309,7 @@ impl Model {
         let m = x.len() / channels;
         let mut y = vec![0.; m * n];
         if dw {
-            depthwise(x, &w.v, &mut y, n, k);
+            depthwise(x, &w.v, &mut y, n, k, dilation);
         } else {
             // Compute convolution as a matrix product with window columns in time order.
             let mut buf;
@@ -433,6 +435,38 @@ impl Model {
         frames
     }
 
+    fn nano_outputs(&self, frames: &[f32]) -> Vec<f32> {
+        let mut h = self.linear(frames, "nano.start");
+        for (i, d) in [1, 2, 4, 2, 1, 1].into_iter().enumerate() {
+            let key = format!("nano.blocks.{i}");
+            let dw = self.conv(&h, &format!("{key}.dw"), d);
+            let norm = self.norm(&dw, &format!("{key}.mix.0"));
+            let expanded = self.linear(&norm, &format!("{key}.mix.1"));
+            let residual = self.linear(&activate(expanded, false), &format!("{key}.mix.3"));
+            for (v, r) in h.iter_mut().zip(residual) {
+                *v += r;
+            }
+        }
+        self.linear(&self.norm(&h, "nano.output.0"), "nano.output.1")
+    }
+
+    fn nano_head(&self, frames: &[f32]) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
+        let n = frames.len() / 116;
+        let mut pitch = Vec::with_capacity(n);
+        let mut main = Vec::with_capacity(n * 1282);
+        let mut burst = Vec::with_capacity(n * 96);
+        for row in self.nano_outputs(frames).as_chunks::<1380>().0 {
+            pitch.push(if row[0] > 0. {
+                200. * (row[1].clamp(-2.5, 2.5) / 5.).exp()
+            } else {
+                0.
+            });
+            main.extend_from_slice(&row[2..1284]);
+            burst.extend_from_slice(&row[1284..]);
+        }
+        (pitch, main, burst)
+    }
+
     fn decode(&self, frames: &[f32]) -> (Vec<f32>, Vec<f32>) {
         let y = self.layers(self.linear(frames, "text.frame"), "text.spectral");
         let out = self.linear(&self.norm(&y, "text.out.0"), "text.out.1");
@@ -514,6 +548,24 @@ impl Model {
         use std::time::Instant;
         let t = Instant::now();
         let frames = self.expand(inp);
+        if self.nano {
+            let a = Instant::now();
+            let (f, o, b) = self.nano_head(&frames);
+            let h = Instant::now();
+            let y = self
+                .synth
+                .render(&f, &o, &b, seed, f.len() >= 80 && can_split());
+            if self.profile {
+                eprintln!(
+                    "{} Frames, Text {:?}, Nano {:?}, Spektrum {:?}",
+                    f.len(),
+                    a - t,
+                    h - a,
+                    h.elapsed()
+                );
+            }
+            return y;
+        }
         let (z, f) = if frames.len() >= 128 * 116 && can_split() {
             self.split_decode(&frames)
         } else {
@@ -707,4 +759,12 @@ fn split_decoder_matches_whole_segment() {
             assert!(full == split, "decoder changed at {frames} frames");
         }
     }
+}
+
+#[test]
+fn dilated_depthwise_keeps_channels_and_zero_pads() {
+    let x = [1., 10., 2., 20., 3., 30., 4., 40., 5., 50.];
+    let mut y = [0.; 10];
+    depthwise(&x, &[1., 2., 3., 4., 5., 6.], &mut y, 2, 3, 2);
+    assert_eq!(y, [18., 220., 26., 320., 35., 440., 14., 200., 18., 260.]);
 }
