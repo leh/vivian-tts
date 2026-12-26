@@ -63,7 +63,7 @@ The [installation guide](docs/installation.md) covers voice selection, a complet
 
 Vivian was trained on short German messages about the home. It expands numbers, times, temperatures and percentages before converting the text to phonemes. Names, loanwords and ambiguous numbers can sound unexpected. It accepts up to 1,200 characters of plain German text in at most 32 segments. SSML and streaming text input are unsupported.
 
-On an Intel Core i5-8250U Linux home server with two synthesis threads, the median time to receive a complete two-sentence announcement fell from **26.20 ms** in 1.0.0 to **20.09 ms** in 1.1.0. Each version handled 100 warm requests in each of three runs. See the [benchmark results](docs/benchmark.md) for P95, memory use and test conditions. Raspberry Pi performance has yet to be measured on physical hardware.
+On an Intel Core i5-8250U Linux home server with two synthesis threads, the median time to receive a complete two-sentence announcement fell from **26.20 ms** in 1.0.0 to **20.09 ms** in 1.1.0. Each version handled 100 warm requests in each of three runs. See the [benchmark results](docs/benchmark.md) for P95, memory use and test conditions. The separate [experimental ARMv6 build](docs/pi-zero.md) exceeded real time on an original Raspberry Pi Zero W for short battery announcements. Physical Pi 4 and 5 measurements are still pending.
 
 ## Train a voice or contribute
 

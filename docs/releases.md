@@ -26,7 +26,7 @@ The [release script](../tools/release.sh) archives the Git commit and adds the R
 
 CI verifies both archives and their license files. It checks the ARM64 ELF architecture and segment alignment. On x86-64 it tests the version, Alltag synthesis, matching output across thread counts, segment ordering and overwrite protection. Finally, a Python Wyoming client connects to the packaged executable over loopback. The service uses the separately installed system copy of eSpeak NG. The completed files are in `dist/v1.1.0/`.
 
-Run `sh pruefen.sh` and `python3 bench-device.py` in the extracted ARM64 directory. Record the test hardware in the release notes. The 1.1.0 ARM64 package was tested on ARM64 Linux in Docker on Apple Silicon. Physical Pi measurements are still pending. For a local cross-build with Zig installed under `.cross/ziglang`, run the following commands.
+Run `sh pruefen.sh` and `python3 bench-device.py` in the extracted ARM64 directory. Record the test hardware in the release notes. The 1.1.0 ARM64 package was tested on ARM64 Linux in Docker on Apple Silicon. Physical ARM64 Pi measurements are still pending. The [Pi Zero W tests](benchmark.md#original-raspberry-pi-zero-w-rev-11) used a separate experimental 32-bit build. For a local cross-build with Zig installed under `.cross/ziglang`, run the following commands.
 
 ```sh
 rustup target add aarch64-unknown-linux-gnu

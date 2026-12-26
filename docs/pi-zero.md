@@ -3,7 +3,8 @@
 This experimental build targets 32-bit Raspberry Pi OS on the ARM1176
 (ARMv6, hard-float ABI, VFPv2). It runs the embedded Alltag voice in
 FP32 without NEON. The ARM64 archive from the 1.1.0 release cannot run
-on this CPU. The ARMv6 package is a separate local build.
+on this CPU. The ARMv6 package is a separate local build. The optimized version uses
+4×4 FP32 tiles and prefetches weights on this CPU.
 
 ## Install and test
 
@@ -18,15 +19,17 @@ sudo apt install libespeak-ng1 espeak-ng-data
 ./vivian --version
 sh pruefen.sh
 ./vivian -o probe.wav 'Der Filter wurde am Sonntag gewechselt.'
-python3 bench-device.py --runs 5
+python3 bench-device.py --runs 10
 ```
 
 The benchmark needs Python 3.10 or later. It starts temporary local
 servers and reports response times and generated audio seconds per
 second of wall time. Above 1× means faster than real time. Compare
 the two thread counts, but start with one worker on this single-core CPU.
-The tests write audio without playing it. Emulation cannot tell you the
-speed on real hardware.
+On an original Pi Zero W the optimized single-threaded build exceeded
+real time on short battery announcements. Vivian still generates a full
+message before returning audio, so allow time for synthesis. The tests
+write audio without playing it.
 
 ## Serve speech
 

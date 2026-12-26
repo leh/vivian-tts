@@ -1,5 +1,38 @@
 # Performance and audio comparison
 
+## Original Raspberry Pi Zero W Rev 1.1
+
+The [experimental ARMv6 build](pi-zero.md) runs on the single-core
+32-bit Pi Zero W with VFPv2, without NEON. Each measurement used ten
+warm requests for battery announcements with changing percentages after
+one warm-up. Times cover the local Wyoming request through audio-stop.
+P95 is the slowest of ten requests. Throughput divides total audio duration
+by total response time. Earlier builds printed it to one decimal place.
+
+| FP32 variant | Threads | Median (ms) | P95 (ms) | Real time |
+| --- | ---: | ---: | ---: | ---: |
+| Original ARMv6 build | 1 | 2573.87 | 2606.59 | 0.9× |
+| Original ARMv6 build | 2 | 2964.74 | 4331.24 | 0.8× |
+| Packed 4×4, aligned outputs only | 1 | 2246.88 | 2463.96 | 1.0× |
+| Packed 4×4, aligned outputs only | 2 | 2591.88 | 2698.75 | 0.9× |
+| Packed 4×4 including partial output tiles | 1 | 2217.17 | 2384.65 | 1.052× |
+| Explicit VFP loads and multiply-adds | 1 | 2210.31 | 2372.96 | 1.040× |
+| VFP with weight prefetch | 1 | 2030.47 | 2105.87 | 1.149× |
+| Rust arithmetic with weight prefetch | 1 | 2066.16 | 2189.69 | 1.120× |
+| VFP with weight and input prefetch | 1 | 1941.54 | 1977.19 | 1.205× |
+
+The selected ARMv6 kernel keeps 16 partial sums in VFP registers and
+prefetches both operands 96 bytes ahead. The original FP32 accumulation
+order and 256-element reduction boundaries are preserved. Compared with
+the initial ARMv6 build, the median fell by 24.6%. Use one thread on the
+Zero W. The real-time factor measures throughput, not playback startup.
+The entire message is still synthesized before the first chunk is sent.
+
+On the Pi, both “Der Akku ist zu 5 % geladen.” and “Der Filter wurde am
+Sonntag gewechselt.” produced byte-identical WAVs with the original and
+selected kernels. A single batch of ten announcements gives limited
+evidence about longer texts and performance under other loads.
+
 ## Vivian 1.1.0 on a Linux home server
 
 On an Intel Core i5-8250U Linux home server with two synthesis threads, the median time to receive a complete two-sentence announcement fell from **26.20 ms** in 1.0.0 to **20.09 ms** in 1.1.0. Each version handled 100 warm requests in each of three runs.

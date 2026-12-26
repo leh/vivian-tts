@@ -5,7 +5,10 @@ use std::collections::HashMap;
 pub type Features = Vec<[usize; 7]>;
 struct Tensor {
     v: Vec<f32>,
-    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    #[cfg(any(
+        all(target_arch = "aarch64", target_feature = "neon"),
+        all(target_arch = "arm", target_abi = "eabihf")
+    ))]
     packed: bool,
     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
     quantized: Option<crate::dotprod::Projection>,
@@ -195,23 +198,35 @@ impl Model {
                     }
                 }
             }
-            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
-            let packed = quantized.is_none() && rows.is_multiple_of(8)
-                && shape.len() >= 2
-                && shape[1] >= 64
-                // Embeddings are indexed directly, even if a future vocabulary
-                // happens to contain a multiple of eight entries.
-                && !matches!(key, "text.phoneme.weight" | "text.stress.weight" | "text.style.weight");
-            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
-            if packed {
-                let k = v.len() / rows;
-                crate::neon::pack(&mut v, k);
-            }
+            #[cfg(any(
+                all(target_arch = "aarch64", target_feature = "neon"),
+                all(target_arch = "arm", target_abi = "eabihf")
+            ))]
+            let packed = {
+                #[cfg(target_arch = "aarch64")]
+                let eligible = quantized.is_none() && rows.is_multiple_of(8);
+                #[cfg(target_arch = "arm")]
+                let eligible = rows >= 4;
+                // Embeddings are indexed directly, never projected.
+                let dense = shape.len() >= 2
+                    && shape[1] >= 64
+                    && !matches!(
+                        key,
+                        "text.phoneme.weight" | "text.stress.weight" | "text.style.weight"
+                    );
+                if eligible && dense {
+                    crate::packed::pack(&mut v, width);
+                }
+                eligible && dense
+            };
             weights.insert(
                 key.to_string(),
                 Tensor {
                     v,
-                    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                    #[cfg(any(
+                        all(target_arch = "aarch64", target_feature = "neon"),
+                        all(target_arch = "arm", target_abi = "eabihf")
+                    ))]
                     packed,
                     #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
                     quantized,
@@ -291,10 +306,13 @@ impl Model {
                 projection.project(a, stride, &mut y, b);
                 return self.check(key, y);
             }
-            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            #[cfg(any(
+                all(target_arch = "aarch64", target_feature = "neon"),
+                all(target_arch = "arm", target_abi = "eabihf")
+            ))]
             if w.packed {
                 assert_eq!(b.len(), n);
-                crate::neon::project(a, stride, &w.v, &mut y, b);
+                crate::packed::project(a, stride, &w.v, &mut y, b);
                 return self.check(key, y);
             }
             assert_eq!(w.v.len(), n * k);

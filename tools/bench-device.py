@@ -58,7 +58,7 @@ def run(binary, threads, runs, pause, precision):
     p95 = sorted(times)[math.ceil(0.95 * runs) - 1]
     print(
         f"{threads} thread(s), median {statistics.median(times) * 1000:.2f} ms, "
-        f"P95 {p95 * 1000:.2f} ms, {seconds / sum(times):.1f}x real time"
+        f"P95 {p95 * 1000:.2f} ms, {seconds / sum(times):.3f}x real time"
     )
     return digest.digest()
 
