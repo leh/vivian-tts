@@ -143,3 +143,61 @@ For “Der Akku ist zu 5 % geladen.” on the Pi, 12 of 56,100 PCM samples
 changed by one 16-bit step with the table and mixer (106.11 dB SNR).
 Across eight ARM1176 emulator sentences the maximum difference was
 also one step (106.63–111.38 dB SNR).
+
+## Experimental single-spectrum export
+
+The default Nano export predicts two main spectra per 300 samples. With
+`--single-spectrum`, the exporter retains the first spectrum and all four
+short burst spectra per frame. The pitch and voicing outputs stay intact.
+One zero row keeps the projection width even for ARMv6. This reduces the
+output width from 1,380 to 740 and the model file from 526,804 to 480,724
+bytes without retraining. The binary recognizes the layout from the
+output width.
+
+At 24 kHz the main window still covers 25 ms. Its step increases from
+6.25 to 12.5 ms, roughly halving the number of main transforms. A sine
+window gives a constant sum of squared weights at 50% overlap. Burst
+processing retains its 3.125 ms step. Clip duration stays the same.
+
+Use a separate run directory so the regular export remains available.
+The first build runs locally for the comparison with Python. The second
+build targets the Pi.
+
+```sh
+mkdir -p target/nano-single target/nano-single-native
+cp target/nano-v1/best.pt target/nano-single/
+"$PYTHON" tools/export-nano.py target/nano-single --single-spectrum
+cp -R target/nano-single/assets target/nano-single-native/
+sh tools/build-voice.sh target/nano-single-native
+"$PYTHON" tools/check-nano.py target/nano-single target/nano-single-native/vivian --single-spectrum
+sh tools/build-voice.sh target/nano-single armv6
+```
+
+On the 24 development and test sentences the independent Python
+implementation and native Rust with FP32 arithmetic agreed to at least
+78.05 dB waveform SNR. Against regular INT8 Nano the new hop changed
+mel log power by 2.65 dB on average, with a maximum sentence mean of
+2.83 dB. This larger change warrants a listening test before adoption.
+
+On eight ARM1176 emulator sentences the mean absolute mel difference
+was 2.59 dB with the sine window. Keeping the original Hann window
+gave 2.94 dB using the first spectrum and 3.54 dB using the second.
+
+### Physical Pi Zero W comparison
+
+After an automatic update stopped competing for CPU time, the following
+control runs used one SMLAD thread and ten warm battery announcements
+each. Timings are milliseconds. P95 is the maximum of each set of ten.
+The throughput includes the same 237.5 ms of silence in both modes.
+
+| Main hop | Median | P95 | Text median | Network median | Spectrum median | Audio seconds per second |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 150 | 532.21 | 556.67 | 62.86 | 165.11 | 247.57 | 4.362 |
+| 300 | 390.78 | 411.38 | 62.71 | 124.30 | 146.44 | 5.918 |
+| 300 | 400.78 | 435.88 | 62.32 | 127.04 | 150.78 | 5.776 |
+| 150 | 536.68 | 581.76 | 65.66 | 162.68 | 247.85 | 4.298 |
+
+The mean of the two latency medians fell by 25.9%. In the earlier
+high-load series the respective medians were 1073.26, 803.06, 804.72
+and 1057.65 ms in the same order. PCM hashes were stable within each
+mode across all runs. The two modes produced different audio.

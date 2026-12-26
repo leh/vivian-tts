@@ -269,10 +269,20 @@ impl Model {
             );
         }
         assert!(data.is_empty());
+        let nano = weights.contains_key("nano.start.weight");
+        let hop = if nano {
+            match weights["nano.output.1.weight"].rows {
+                1380 => 150,
+                740 => 300,
+                rows => panic!("Unexpected Nano output width {rows}"),
+            }
+        } else {
+            150
+        };
         Self {
-            nano: weights.contains_key("nano.start.weight"),
+            nano,
             weights,
-            synth: Synth::new(),
+            synth: Synth::new(hop),
             profile: std::env::var_os("VIVIAN_PROFILE").is_some(),
             #[cfg(test)]
             trace: false,
@@ -453,16 +463,18 @@ impl Model {
     fn nano_head(&self, frames: &[f32]) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
         let n = frames.len() / 116;
         let mut pitch = Vec::with_capacity(n);
-        let mut main = Vec::with_capacity(n * 1282);
+        let width = self.weights["nano.output.1.weight"].rows;
+        let main_end = if width == 740 { 643 } else { 1284 };
+        let mut main = Vec::with_capacity(n * (main_end - 2));
         let mut burst = Vec::with_capacity(n * 96);
-        for row in self.nano_outputs(frames).as_chunks::<1380>().0 {
+        for row in self.nano_outputs(frames).chunks_exact(width) {
             pitch.push(if row[0] > 0. {
                 200. * (row[1].clamp(-2.5, 2.5) / 5.).exp()
             } else {
                 0.
             });
-            main.extend_from_slice(&row[2..1284]);
-            burst.extend_from_slice(&row[1284..]);
+            main.extend_from_slice(&row[2..main_end]);
+            burst.extend_from_slice(&row[main_end..main_end + 96]);
         }
         (pitch, main, burst)
     }

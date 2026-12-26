@@ -11,7 +11,7 @@ import torch
 from nano import Nano
 
 
-def export(run):
+def export(run, single_spectrum=False):
     model = Nano()
     model.load_state_dict(torch.load(run / "best.pt", weights_only=True))
     root = Path("assets")
@@ -59,6 +59,10 @@ def export(run):
                 tensor = tensor * model.scale[:, None]
             if key == "output.1.bias":
                 tensor = tensor * model.scale + model.center
+            if single_spectrum and key in ("output.1.weight", "output.1.bias"):
+                # Keep the first 641-bin row and all four burst rows. Pad to
+                # an even output count for the ARMv6 pairwise projection.
+                tensor = torch.cat((tensor[:643], tensor[1284:], torch.zeros_like(tensor[:1])))
             write(key, tensor)
     meta["layers"] = layers
     (target / "meta.json").write_text(json.dumps(meta, ensure_ascii=False))
@@ -68,4 +72,7 @@ def export(run):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
-    export(parser.parse_args().run)
+    parser.add_argument("--single-spectrum", action="store_true",
+                        help="Experimental 300-sample main hop with a sine window")
+    args = parser.parse_args()
+    export(args.run, args.single_spectrum)

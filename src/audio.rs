@@ -137,6 +137,8 @@ impl Window {
         let mut p = RealFftPlanner::new();
         let win: Vec<f32> = (0..n)
             .map(|i| (0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / n as f64).cos()) as f32)
+            // At 50% overlap, squared sine windows sum to unity.
+            .map(|w| if n == 600 && hop == 300 { w.sqrt() } else { w })
             .collect();
         // For these windows only the first and last hops have missing
         // neighbours. Simulate three hops once, in overlap-add order.
@@ -291,7 +293,7 @@ impl Window {
             let start = r.min(len / hop - 1) * stride;
             let row = &coef[start..start + stride];
             let (base, extra) = spec.split_first_mut().unwrap();
-            let freq = f0[(r / 2).min(f0.len() - 1)].max(60.);
+            let freq = f0[(center / 300).min(f0.len() - 1)].max(60.);
             let step = if voiced {
                 PI * 40. / freq * row[640].tanh()
             } else {
@@ -559,9 +561,9 @@ pub struct Synth {
     burst: Window,
 }
 impl Synth {
-    pub fn new() -> Self {
+    pub fn new(main_hop: usize) -> Self {
         Self {
-            main: Window::new(600, 150, 80),
+            main: Window::new(600, main_hop, 80),
             burst: Window::new(150, 75, 24),
         }
     }
@@ -592,8 +594,8 @@ impl Synth {
             self.main.region::<false>(&source, dst, o, seed, offset);
             self.burst.region::<true>(&source, dst, b, seed, offset);
         };
-        if parallel {
-            let mid = n / 2;
+        if parallel && n >= 2 * self.main.hop {
+            let mid = n / (2 * self.main.hop) * self.main.hop;
             let (left, right) = y.split_at_mut(mid);
             std::thread::scope(|scope| {
                 scope.spawn(|| render(right, mid));
@@ -680,7 +682,7 @@ pub fn compare(key: &str, x: &[f32], limit: f64) {
 #[test]
 #[ignore = "tools/export.py"]
 fn spectrum() {
-    let synth = Synth::new();
+    let synth = Synth::new(150);
     let f = vector("f0");
     let o = vector("kopf.out");
     let b = vector("kopf.out_b");
@@ -705,51 +707,53 @@ fn output_limits() {
 
 #[test]
 fn cached_spectra_match_uncached_audio() {
-    let plain = Synth::new();
-    let mut cached = Synth::new();
-    cached.enable_noise_cache();
-    for (frames, seed) in [
-        (1, 19),
-        (2, 20),
-        (8, 19),
-        (9, 19),
-        (15, 20),
-        (12, 19),
-        (12, 20),
-        (320, 20),
-        (321, 20),
-        (320, 20),
-        (700, 19),
-        (321, 19),
-        (320, 19),
-        (8, 21),
-        (12, 19),
-    ] {
-        let f: Vec<_> = (0..frames)
-            .map(|i| {
-                if frames <= 15 || i % 5 == 0 {
-                    150. + (i % 23) as f32
-                } else {
-                    0.
-                }
-            })
-            .collect();
-        let o = vec![0.1; frames * 2 * 641];
-        let b: Vec<_> = (0..frames * 4 * 24)
-            .map(|i| (i as f32 * 0.11).sin())
-            .collect();
-        let expected = plain.render(&f, &o, &b, seed, false);
-        let got = cached.render(&f, &o, &b, seed, true);
-        assert_eq!(got.len(), expected.len());
-        assert!(
-            got.iter()
-                .zip(&expected)
-                .all(|(a, b)| a.to_bits() == b.to_bits()),
-            "{frames} frames, seed {seed}"
-        );
+    for hop in [150, 300] {
+        let plain = Synth::new(hop);
+        let mut cached = Synth::new(hop);
+        cached.enable_noise_cache();
+        for (frames, seed) in [
+            (1, 19),
+            (2, 20),
+            (8, 19),
+            (9, 19),
+            (15, 20),
+            (12, 19),
+            (12, 20),
+            (320, 20),
+            (321, 20),
+            (320, 20),
+            (700, 19),
+            (321, 19),
+            (320, 19),
+            (8, 21),
+            (12, 19),
+        ] {
+            let f: Vec<_> = (0..frames)
+                .map(|i| {
+                    if frames <= 15 || i % 5 == 0 {
+                        150. + (i % 23) as f32
+                    } else {
+                        0.
+                    }
+                })
+                .collect();
+            let o = vec![0.1; frames * (300 / hop) * 641];
+            let b: Vec<_> = (0..frames * 4 * 24)
+                .map(|i| (i as f32 * 0.11).sin())
+                .collect();
+            let expected = plain.render(&f, &o, &b, seed, false);
+            let got = cached.render(&f, &o, &b, seed, true);
+            assert_eq!(got.len(), expected.len());
+            assert!(
+                got.iter()
+                    .zip(&expected)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "{frames} frames, seed {seed}"
+            );
+        }
+        assert!(cached.main.cache[0][2].get().is_some());
+        assert!(cached.burst.cache[1][1].get().is_some());
     }
-    assert!(cached.main.cache[0][2].get().is_some());
-    assert!(cached.burst.cache[1][1].get().is_some());
 }
 
 #[test]
@@ -787,7 +791,11 @@ fn excitation_accuracy() {
 
 #[test]
 fn window_divisors_match_overlap_add() {
-    for window in [Window::new(600, 150, 80), Window::new(150, 75, 24)] {
+    for window in [
+        Window::new(600, 300, 80),
+        Window::new(600, 150, 80),
+        Window::new(150, 75, 24),
+    ] {
         for frames in [1, 2, 9] {
             let len = frames * 300;
             let mut weights = vec![0.; len];
