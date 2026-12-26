@@ -129,3 +129,32 @@ SMLAD achieved 78.83 dB SNR against FP32, with a peak absolute difference
 of two 16-bit steps. Compare modes within the same environment. The Pi
 used eSpeak NG 1.52.0 and the emulator used 1.51. The latter produced
 56,700 samples for the battery sentence in both modes.
+
+## Nano output bottleneck
+
+Run the following with the Python reference environment.
+
+```sh
+. ./tools/env.sh
+"$PYTHON" tools/nano-rank.py
+```
+
+The experiment fits a shared PCA basis to the teacher's main and burst
+outputs on 1,220 training sentences. It reconstructs both projections
+while keeping all earlier layers, pitch and excitation fixed. The table
+compares floating-point waveforms before normalization on 12 development
+sentences. The full-rank control checks the reconstruction.
+
+| Rank | Minimum SNR (dB) | Median SNR (dB) |
+| ---: | ---: | ---: |
+| 32 | 15.96 | 18.06 |
+| 48 | 18.72 | 21.10 |
+| 64 | 20.87 | 24.42 |
+| 96 | 28.64 | 29.88 |
+| 128 | 34.32 | 37.21 |
+| 160 | 125.62 | 127.36 |
+
+PCA minimizes squared projection error. It gives no special weight to
+audible errors. Start distillation with a direct output layer as a control
+and compare a learned bottleneck using a spectral loss and blind listening.
+These results only measure linear compression of the frozen teacher.
