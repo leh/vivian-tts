@@ -1,4 +1,8 @@
 use crate::audio::Synth;
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+use crate::dotprod::Projection;
+#[cfg(all(target_arch = "arm", target_abi = "eabihf"))]
+use crate::smlad::Projection;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -10,8 +14,11 @@ struct Tensor {
         all(target_arch = "arm", target_abi = "eabihf")
     ))]
     packed: bool,
-    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
-    quantized: Option<crate::dotprod::Projection>,
+    #[cfg(any(
+        all(target_arch = "arm", target_abi = "eabihf"),
+        all(target_arch = "aarch64", target_feature = "neon")
+    ))]
+    quantized: Option<Projection>,
     width: usize,
     rows: usize,
     k: usize,
@@ -126,22 +133,40 @@ pub enum Precision {
     Fp32,
     Head,
     Decoder,
+    Smlad,
 }
 
 impl Precision {
-    // Only the four large temporal convolutions and aligned adapter
-    // projections benefit here. Leave the final pitch projection in FP32.
-    fn quantize(self, key: &str) -> bool {
-        (self != Self::Fp32 && key.starts_with("kopf."))
-            || (self == Self::Decoder
-                && ((key.starts_with("text.spectral.") && key.ends_with(".conv.weight"))
-                    || key.starts_with("adapter.net.")))
+    pub fn supported(self) -> bool {
+        match self {
+            Self::Fp32 => true,
+            Self::Smlad => cfg!(all(target_arch = "arm", target_abi = "eabihf")),
+            Self::Head | Self::Decoder => supports_int8(),
+        }
+    }
+    fn quantize(self, key: &str, rows: usize, width: usize) -> bool {
+        let head = key.starts_with("kopf.");
+        let adapter = key.starts_with("adapter.net.");
+        match self {
+            Self::Fp32 => false,
+            // Quantizing text.spectral can flip voicing on ARMv6.
+            Self::Smlad => (head || adapter) && rows.is_multiple_of(2) && width.is_multiple_of(2),
+            Self::Head | Self::Decoder => {
+                width.is_multiple_of(4)
+                    && width <= 896
+                    && (head
+                        || (self == Self::Decoder
+                            && (adapter
+                                || (key.starts_with("text.spectral.")
+                                    && key.ends_with(".conv.weight")))))
+            }
+        }
     }
 }
 
 impl Model {
     pub fn new(meta: &Value, precision: Precision) -> Self {
-        assert!(precision == Precision::Fp32 || supports_int8());
+        assert!(precision.supported());
         let mut data = &include_bytes!("../assets/model.bin")[..];
         let mut weights = HashMap::new();
         for layer in meta["layers"].as_array().unwrap() {
@@ -161,22 +186,25 @@ impl Model {
                 .collect();
             data = &data[rows * 4..];
             let width = shape[1..].iter().product::<usize>();
-            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            #[cfg(any(
+                all(target_arch = "arm", target_abi = "eabihf"),
+                all(target_arch = "aarch64", target_feature = "neon")
+            ))]
             let mut quantized = None;
             if shape.len() > 1 {
                 let size = width * rows;
                 // Duration prediction and depthwise filters always stay in FP32.
-                if precision.quantize(key)
-                    && shape[1] > 1
-                    && width.is_multiple_of(4)
-                    && width <= 896
-                {
-                    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                if shape[1] > 1 && precision.quantize(key, rows, width) {
+                    #[cfg(any(
+                        all(target_arch = "arm", target_abi = "eabihf"),
+                        all(target_arch = "aarch64", target_feature = "neon")
+                    ))]
                     {
-                        quantized = Some(crate::dotprod::Projection::new(
+                        quantized = Some(Projection::new(
                             &data[..size],
                             std::mem::take(&mut v),
                             width,
+                            #[cfg(target_arch = "aarch64")]
                             key.starts_with("text."),
                         ));
                     }
@@ -206,7 +234,7 @@ impl Model {
                 #[cfg(target_arch = "aarch64")]
                 let eligible = quantized.is_none() && rows.is_multiple_of(8);
                 #[cfg(target_arch = "arm")]
-                let eligible = rows >= 4;
+                let eligible = quantized.is_none() && rows >= 4;
                 // Embeddings are indexed directly, never projected.
                 let dense = shape.len() >= 2
                     && shape[1] >= 64
@@ -228,7 +256,10 @@ impl Model {
                         all(target_arch = "arm", target_abi = "eabihf")
                     ))]
                     packed,
-                    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                    #[cfg(any(
+                        all(target_arch = "arm", target_abi = "eabihf"),
+                        all(target_arch = "aarch64", target_feature = "neon")
+                    ))]
                     quantized,
                     width,
                     rows,
@@ -301,7 +332,10 @@ impl Model {
                 }
                 &buf
             };
-            #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+            #[cfg(any(
+                all(target_arch = "arm", target_abi = "eabihf"),
+                all(target_arch = "aarch64", target_feature = "neon")
+            ))]
             if let Some(projection) = &w.quantized {
                 projection.project(a, stride, &mut y, b);
                 return self.check(key, y);
@@ -522,20 +556,27 @@ fn layers() {
         .collect();
     let y = model.render(&inp, 19, || false);
     crate::audio::compare("audio", &y, 40.);
-    if supports_int8() {
-        let quantized = Model::new(&crate::meta(), Precision::Head);
+    for mode in [Precision::Head, Precision::Smlad] {
+        if !mode.supported() {
+            continue;
+        }
+        let quantized = Model::new(&crate::meta(), mode);
         model.trace = false;
         let frames = model.expand(&inp);
         assert_eq!(frames, quantized.expand(&inp));
-        assert_eq!(model.decode(&frames), quantized.decode(&frames));
-        let decoder = Model::new(&crate::meta(), Precision::Decoder);
-        assert_eq!(frames, decoder.expand(&inp));
-        let (_, pitch) = model.decode(&frames);
-        let (_, approx) = decoder.decode(&frames);
-        assert_eq!(pitch.len(), approx.len());
-        for (a, b) in pitch.iter().zip(approx) {
-            assert_eq!(*a > 0., b > 0.);
-            assert!((a - b).abs() < 0.01);
+        if mode == Precision::Smlad {
+            assert_eq!(model.decode(&frames).1, quantized.decode(&frames).1);
+        } else {
+            assert_eq!(model.decode(&frames), quantized.decode(&frames));
+            let decoder = Model::new(&crate::meta(), Precision::Decoder);
+            assert_eq!(frames, decoder.expand(&inp));
+            let (_, pitch) = model.decode(&frames);
+            let (_, approx) = decoder.decode(&frames);
+            assert_eq!(pitch.len(), approx.len());
+            for (a, b) in pitch.iter().zip(approx) {
+                assert_eq!(*a > 0., b > 0.);
+                assert!((a - b).abs() < 0.01);
+            }
         }
         let actual = quantized.render(&inp, 19, || true);
         assert_eq!(actual.len(), y.len());
@@ -546,7 +587,7 @@ fn layers() {
             .map(|(&a, b)| f64::from(a - b).powi(2))
             .sum::<f64>();
         let snr = 10. * (signal / error).log10();
-        eprintln!("INT8 vs FP32 before normalization: {snr:.2} dB");
+        eprintln!("{mode:?} vs FP32 before normalization: {snr:.2} dB");
         assert!(snr > 65.);
     }
 }
@@ -601,8 +642,8 @@ fn normalization_matches_scalar_rows() {
 
 #[test]
 fn split_head_matches_whole_segment() {
-    for mode in [Precision::Fp32, Precision::Head] {
-        if mode != Precision::Fp32 && !supports_int8() {
+    for mode in [Precision::Fp32, Precision::Head, Precision::Smlad] {
+        if !mode.supported() {
             continue;
         }
         let model = Model::new(&crate::meta(), mode);
@@ -615,6 +656,17 @@ fn split_head_matches_whole_segment() {
                     .filter(|w| w.quantized.is_some())
                     .count(),
                 11
+            );
+        }
+        #[cfg(all(target_arch = "arm", target_abi = "eabihf"))]
+        if mode == Precision::Smlad {
+            assert_eq!(
+                model
+                    .weights
+                    .values()
+                    .filter(|w| w.quantized.is_some())
+                    .count(),
+                14
             );
         }
         for frames in [80, 81, 173, 321] {
@@ -630,8 +682,8 @@ fn split_head_matches_whole_segment() {
 
 #[test]
 fn split_decoder_matches_whole_segment() {
-    for mode in [Precision::Fp32, Precision::Decoder] {
-        if mode == Precision::Decoder && !supports_int8() {
+    for mode in [Precision::Fp32, Precision::Decoder, Precision::Smlad] {
+        if !mode.supported() {
             continue;
         }
         let model = Model::new(&crate::meta(), mode);

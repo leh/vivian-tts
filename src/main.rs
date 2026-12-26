@@ -9,6 +9,8 @@ mod model;
 mod packed;
 mod server;
 mod simd;
+#[cfg(all(target_arch = "arm", target_abi = "eabihf"))]
+mod smlad;
 mod text;
 use anyhow::{ensure, Result};
 use clap::Parser;
@@ -39,6 +41,9 @@ struct Args {
     /// Require the INT8 audio head (automatic on ARM64 with dot product)
     #[arg(long, conflicts_with = "features")]
     int8: bool,
+    /// Experimental integer audio head and adapter on 32-bit ARM hard-float
+    #[arg(long, conflicts_with_all = ["int8", "int8_decoder", "features","fp32"])]
+    smlad: bool,
     /// Force floating-point synthesis on all CPUs
     #[arg(long, conflicts_with_all = ["int8", "int8_decoder", "features"])]
     fp32: bool,
@@ -125,6 +130,13 @@ impl Args {
             supported || !(self.int8 || self.int8_decoder),
             "INT8 benötigt ARM64 mit Dot-Product-Erweiterung"
         );
+        if self.smlad {
+            ensure!(
+                Precision::Smlad.supported(),
+                "SMLAD benötigt 32-Bit-ARM mit Hard-Float"
+            );
+            return Ok(Precision::Smlad);
+        }
         Ok(if self.fp32 || !supported {
             Precision::Fp32
         } else if self.int8_decoder {
@@ -195,6 +207,13 @@ fn cli_modes() {
 fn precision_selection() {
     let parse = |flag: &str| Args::try_parse_from(["vivian", "--server", flag]).unwrap();
     let auto = Args::try_parse_from(["vivian", "--server"]).unwrap();
+    assert_eq!(
+        parse("--smlad").precision(false).ok(),
+        Precision::Smlad.supported().then_some(Precision::Smlad)
+    );
+    for flag in ["--fp32", "--int8", "--int8-decoder", "--features"] {
+        assert!(Args::try_parse_from(["vivian", "--smlad", flag]).is_err());
+    }
     assert_eq!(auto.precision(false).unwrap(), Precision::Fp32);
     assert_eq!(auto.precision(true).unwrap(), Precision::Head);
     for supported in [false, true] {

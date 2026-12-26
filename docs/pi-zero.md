@@ -51,3 +51,17 @@ cargo fetch --locked --target arm-unknown-linux-gnueabihf
 sh tools/linux.sh armv6
 sh tools/package.sh target/arm-unknown-linux-gnueabihf/release/vivian dist/Vivian-1.2.0-Linux-armv6.tar.gz armv6
 ```
+
+## Try the experimental integer kernel
+
+Build from the current source for this experiment. The 1.2.0 download
+predates `--smlad`. Compare the same sentence with one thread on the Pi.
+
+```sh
+./vivian --fp32 -o float.wav 'Der Akku ist zu 5 % geladen.'
+./vivian --smlad -o integer.wav 'Der Akku ist zu 5 % geladen.'
+```
+
+For Wyoming, use `./vivian --server --smlad`. Omit the flag to return to
+FP32. See the [complete synthesis measurements](armv6-experiments.md#complete-synthesis-on-the-pi-zero-w)
+for timings and limitations.
