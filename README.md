@@ -16,14 +16,15 @@ These samples were generated with Vivian 1.1.0 in FP32 mode. The voice is **Allt
 
 ## Make your first announcement
 
-Download the archive for your Linux machine from [Vivian 1.1.0](https://github.com/leh/vivian-tts/releases/tag/v1.1.0) along with its matching `.sha256` file.
+Download the archive for your Linux machine from [Vivian 1.2.0](https://github.com/leh/vivian-tts/releases/tag/v1.2.0) along with its matching `.sha256` file.
 
 | System | Archive |
 | --- | --- |
-| Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS | `Vivian-1.1.0-Linux-aarch64.tar.gz` |
-| 64-bit Intel or AMD Linux PC | `Vivian-1.1.0-Linux-x86_64.tar.gz` |
+| Original [Pi Zero W](docs/pi-zero.md) with 32-bit Raspberry Pi OS | `Vivian-1.2.0-Linux-armv6.tar.gz` |
+| Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS | `Vivian-1.2.0-Linux-aarch64.tar.gz` |
+| 64-bit Intel or AMD Linux PC | `Vivian-1.2.0-Linux-x86_64.tar.gz` |
 
-Follow the [installation guide](docs/installation.md) to verify the checksum, install eSpeak NG and unpack the archive. From the extracted `Vivian` directory, run the smoke test and create a WAV file.
+For the original Pi Zero W, follow the [ARMv6 guide](docs/pi-zero.md) and start with one thread. For ARM64 and x86-64, follow the [installation guide](docs/installation.md) to verify the checksum, install eSpeak NG and unpack the archive. From the extracted `Vivian` directory, run the smoke test and create a WAV file.
 
 ```sh
 sh pruefen.sh

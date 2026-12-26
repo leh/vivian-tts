@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 (2026-12-26)
+
+- Add an experimental ARMv6 hard-float package for the original Raspberry Pi Zero W running 32-bit Raspberry Pi OS.
+- Use packed 4×4 FP32 projections and prefetch weights and inputs on ARMv6. In ten warm requests on a Pi Zero W, median latency dropped from 2.57 s to 1.94 s compared with the first ARMv6 build. See the [benchmark](docs/benchmark.md) for limitations.
+- Report throughput to three decimal places in `bench-device.py` so measurements near real time are easier to compare.
+- Ship three Linux binaries, vendored sources and matching checksums.
+
 ## 1.1.0 (2026-12-24)
 
 ### Speech and pronunciation

@@ -32,12 +32,13 @@ tar -xzf "$stage/out/$name-Source.tar.gz" -C "$stage/test"
 export ZIG="$PWD/.cross/ziglang/zig"
 export ZIG_GLOBAL_CACHE_DIR="$PWD/.zig-cache"
 export CARGO_HOME="$stage/empty-cargo"
-for arch in aarch64 x86_64; do
+for arch in armv6 aarch64 x86_64; do
     archive="$name-Linux-$arch.tar.gz"
     (
         cd "$stage/test/$name"
+        . ./tools/linux-target.sh
         sh tools/linux.sh "$arch"
-        sh tools/package.sh "target/$arch-unknown-linux-gnu/release/vivian" "$stage/out/$archive" "$arch"
+        sh tools/package.sh "target/$target/release/vivian" "$stage/out/$archive" "$arch"
     )
     (cd "$stage/out" && sha256sum -c "$archive.sha256")
     mkdir "$stage/test/$arch"
@@ -46,6 +47,10 @@ for arch in aarch64 x86_64; do
         test -s "$stage/test/$arch/Vivian/$file"
     done
 done
+zero="$stage/test/armv6/Vivian/vivian"
+LC_ALL=C readelf -h "$zero" | grep -q 'Machine:.*ARM'
+LC_ALL=C readelf -l "$zero" | grep -q '/lib/ld-linux-armhf.so.3'
+LC_ALL=C readelf -A "$zero" | grep -q 'Tag_CPU_arch: v6$'
 arm="$stage/test/aarch64/Vivian/vivian"
 LC_ALL=C readelf -h "$arm" | grep -q AArch64
 # Check the load segments on systems with 16 KiB pages.

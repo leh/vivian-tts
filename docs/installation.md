@@ -1,10 +1,12 @@
 # Install Vivian for Home Assistant
 
+This guide covers ARM64 and x86-64. For the original Raspberry Pi Zero W on 32-bit Raspberry Pi OS, use the [ARMv6 guide](https://github.com/leh/vivian-tts/blob/v1.2.0/docs/pi-zero.md).
+
 Vivian turns German messages into speech on the CPU. The Linux package includes the executable with its embedded voice model, a smoke test and license texts. It requires 64-bit Linux on x86-64 or ARM64 with glibc 2.28 or later and eSpeak NG with German language data. By default, the server listens only on the local loopback interface.
 
 ## Verify and unpack the package
 
-Download the Linux archive and its matching `.sha256` file from [GitHub Releases](https://github.com/leh/vivian-tts/releases/tag/v1.1.0) or the same CI artifact. Unzip the outer download first if it contains both files. Open a terminal in the download directory.
+Download the Linux archive and its matching `.sha256` file from [GitHub Releases](https://github.com/leh/vivian-tts/releases/tag/v1.2.0) or the same CI artifact. Unzip the outer download first if it contains both files. Open a terminal in the download directory.
 
 ### Raspberry Pi 4 and 5
 
@@ -12,29 +14,29 @@ Use 64-bit Raspberry Pi OS. `uname -m` should print `aarch64` and `getconf LONG_
 
 ### Installation on Debian-based systems
 
-Use a fresh directory to keep earlier installations intact. These commands select the ARM64 or x86-64 archive for version 1.1.0.
+Use a fresh directory to keep earlier installations intact. These commands select the ARM64 or x86-64 archive for version 1.2.0.
 
 ```sh
-archive="Vivian-1.1.0-Linux-$(uname -m).tar.gz"
+archive="Vivian-1.2.0-Linux-$(uname -m).tar.gz"
 sha256sum -c "$archive.sha256"
 sudo apt install libespeak-ng1 espeak-ng-data
-mkdir vivian-1.1.0
-tar -xzf "$archive" -C vivian-1.1.0
-cd vivian-1.1.0/Vivian
+mkdir vivian-1.2.0
+tar -xzf "$archive" -C vivian-1.2.0
+cd vivian-1.2.0/Vivian
 ./vivian --version
 sh pruefen.sh
 ```
 
 The smoke test checks Alltag synthesis, segment order and overwrite protection. It creates temporary WAV files without playing them. Run Vivian as an ordinary user. The package does not install a background service.
 
-### Upgrade from 1.0.0
+### Upgrade from 1.0.0 or 1.1.0
 
 Test the new package in its own directory first. Stop the old server before
 starting the new one on the same address and port. Keep your existing
 Wyoming host, port and voice ID. If you use a service manager, update the
 executable path and restart that service. Keep the old directory for rollback.
 
-All precision modes now fade the periodic signal at the end of voiced
+Since 1.1.0 all precision modes fade the periodic signal at the end of voiced
 sounds to prevent clicks. WAV checksums can therefore change even with
 `--fp32`. To compare the two installations, generate a fresh file in each
 directory with the same text, for example “Der Filter wurde am Sonntag gewechselt.”

@@ -2,9 +2,10 @@
 
 This experimental build targets 32-bit Raspberry Pi OS on the ARM1176
 (ARMv6, hard-float ABI, VFPv2). It runs the embedded Alltag voice in
-FP32 without NEON. The ARM64 archive from the 1.1.0 release cannot run
-on this CPU. The ARMv6 package is a separate local build. The optimized version uses
-4×4 FP32 tiles and prefetches weights on this CPU.
+FP32 without NEON. Download the ARMv6 archive and its matching checksum
+from [Vivian 1.2.0](https://github.com/leh/vivian-tts/releases/tag/v1.2.0).
+The ARM64 archive cannot run on this CPU. Vivian uses 4×4 FP32
+tiles and prefetches weights and inputs on this CPU.
 
 ## Install and test
 
@@ -12,8 +13,8 @@ On the Pi, check that `uname -m` prints `armv6l` and `getconf LONG_BIT`
 prints `32`. Put the archive and checksum in a fresh directory, then run
 
 ```sh
-sha256sum -c Vivian-1.1.0-Linux-armv6.tar.gz.sha256
-tar -xzf Vivian-1.1.0-Linux-armv6.tar.gz
+sha256sum -c Vivian-1.2.0-Linux-armv6.tar.gz.sha256
+tar -xzf Vivian-1.2.0-Linux-armv6.tar.gz
 cd Vivian
 sudo apt install libespeak-ng1 espeak-ng-data
 ./vivian --version
@@ -48,5 +49,5 @@ executable path, or use the repository's local `.cross/ziglang/zig`.
 rustup target add arm-unknown-linux-gnueabihf
 cargo fetch --locked --target arm-unknown-linux-gnueabihf
 sh tools/linux.sh armv6
-sh tools/package.sh target/arm-unknown-linux-gnueabihf/release/vivian dist/Vivian-1.1.0-Linux-armv6.tar.gz armv6
+sh tools/package.sh target/arm-unknown-linux-gnueabihf/release/vivian dist/Vivian-1.2.0-Linux-armv6.tar.gz armv6
 ```
