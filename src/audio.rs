@@ -35,6 +35,35 @@ fn noise(n: usize, seed: usize) -> Vec<f32> {
     x
 }
 
+// Split exp(x) into a power of two, a table value and exp(r).
+// |r| <= ln(2)/256, so the quadratic remainder is below 4e-9.
+#[cfg(any(test, all(target_arch = "arm", target_abi = "eabihf")))]
+fn spectral_gains(values: &mut [f32]) {
+    static TABLE: OnceLock<[u32; 128]> = OnceLock::new();
+    let table =
+        TABLE.get_or_init(|| std::array::from_fn(|i| ((i as f64 / 128.).exp2() as f32).to_bits()));
+    for v in values {
+        let x = v.clamp(-80., 6.);
+        // At this offset the low bits encode the rounded integer directly.
+        let biased = x * (128. * std::f32::consts::LOG2_E) + 12582912.;
+        let bits = biased.to_bits();
+        let k = biased - 12582912.;
+        let r = (x - k * (0.6933594 / 128.)) + k * (0.00021219444 / 128.);
+        let scale = table[(bits & 127) as usize].wrapping_add((bits >> 7) << 23);
+        *v = f32::from_bits(scale) * (1. + r * (1. + 0.5 * r));
+    }
+}
+
+#[test]
+fn spectral_gain_accuracy() {
+    for i in -810000..=70000 {
+        let x = i as f32 / 10000.;
+        let mut a = [x];
+        spectral_gains(&mut a);
+        assert!((a[0] / x.clamp(-80., 6.).exp() - 1.).abs() < 4e-7, "{x}");
+    }
+}
+
 struct Mix<'a> {
     window: &'a Window,
     row: &'a [f32],
@@ -54,20 +83,35 @@ impl Mix<'_> {
     }
 
     fn scalar(&self, base: &mut [C], start: usize, mut rot: C) {
-        for (i, (&(j, t), y)) in self.window.map.iter().zip(base).enumerate().skip(start) {
+        let [a, b, c, d, h] = self.extra else {
+            unreachable!()
+        };
+        let row: &[f32; 641] = self.row.try_into().unwrap();
+        let [a, b, c, d, h] =
+            [a, b, c, d, h].map(|s| -> &[C; 301] { s.as_slice().try_into().unwrap() });
+        let noise: &[f32; 301] = self.noise_gain.try_into().unwrap();
+        let harmonic: &[f32; 301] = self.harmonic_gain.try_into().unwrap();
+        for (i, (&(j, t), y)) in self
+            .window
+            .map
+            .iter()
+            .zip(base)
+            .take(301)
+            .enumerate()
+            .skip(start)
+        {
+            assert!(j < 79);
             let g = |k: usize| {
                 let a = j + 80 * k;
-                self.row[a] * (1. - t) + self.row[a + 1] * t
+                row[a] * (1. - t) + row[a + 1] * t
             };
-            for (k, signal) in self.extra.iter().take(4).enumerate() {
-                *y += signal[i] * g(4 + k)
-            }
             let u = C::new(g(1), g(2));
-            *y = *y * self.noise_gain[i]
-                + self.extra[4][i]
-                    * self.harmonic_gain[i]
-                    * (u / u.norm_sqr().sqrt().max(1e-4))
-                    * rot;
+            let norm = u.norm_sqr().sqrt().max(1e-4);
+            *y += a[i] * g(4);
+            *y += b[i] * g(5);
+            *y += c[i] * g(6);
+            *y += d[i] * g(7);
+            *y = *y * noise[i] + h[i] * harmonic[i] * (u / norm) * rot;
             rot *= self.turn;
         }
     }
@@ -265,6 +309,9 @@ impl Window {
                     let a = offset + j;
                     *gain = row[a] * (1. - t) + row[a + 1] * t;
                 }
+                #[cfg(all(target_arch = "arm", target_abi = "eabihf"))]
+                spectral_gains(dst);
+                #[cfg(not(all(target_arch = "arm", target_abi = "eabihf")))]
                 for v in dst {
                     *v = crate::model::exp_small(v.min(6.));
                 }

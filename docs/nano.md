@@ -110,3 +110,36 @@ rounding produced medians of 548.29 and 531.89 ms, versus 556.70 and
 The timing ranges overlap, so the incremental speedup remains uncertain.
 The eight additional ARM1176 emulator WAVs also matched byte for byte
 across the rounding change. No emulator timings are used here.
+
+## Spectral synthesis on ARMv6
+
+The 32-bit hard-float build now uses a 128-entry table for spectral
+gains. A quadratic handles the remaining fraction of a log step.
+The scalar mixer checks the five channel sizes before the loop and
+accumulates the four noise terms in their original order. In the first
+series, the table alone and the table with the new mixer produced the
+same PCM hashes. The table changes rounding relative to earlier builds.
+
+The following runs used the physical Pi Zero W, one SMLAD thread and
+ten warm battery requests each. The baseline includes the VFP phase
+rounding above. P95 is the slowest request per run. Each pair of runs
+below is represented by two values per column in chronological order.
+
+| Series and build | Median ms | P95 ms | Spectrum median ms | Audio seconds per second |
+| --- | --- | --- | --- | --- |
+| 1 baseline | 551.07 / 552.53 | 600.19 / 572.45 | 261.03 / 266.02 | 4.191 / 4.221 |
+| 1 table | 537.94 / 551.27 | 586.71 / 858.47 | 251.53 / 254.58 | 4.335 / 3.815 |
+| 1 table + mixer | 512.48 / 556.47 | 565.26 / 703.76 | 235.86 / 270.20 | 4.436 / 3.999 |
+| 2 baseline | 548.89 / 538.60 | 634.00 / 588.07 | 263.49 / 258.87 | 4.142 / 4.279 |
+| 2 table + mixer | 511.55 / 514.42 | 554.37 / 573.55 | 236.24 / 235.42 | 4.501 / 4.433 |
+| 2 table + mixer + experimental FFT | 533.17 / 524.41 | 556.08 / 587.39 | 248.11 / 236.17 | 4.399 / 4.414 |
+
+Each series ran top to bottom and then in reverse. One run in the first
+series regressed. The second series favored the table and mixer in both
+directions. The experimental 600-sample forward FFT for pitch-dependent
+channels added no consistent benefit, so the existing FFT remains in use.
+
+For “Der Akku ist zu 5 % geladen.” on the Pi, 12 of 56,100 PCM samples
+changed by one 16-bit step with the table and mixer (106.11 dB SNR).
+Across eight ARM1176 emulator sentences the maximum difference was
+also one step (106.63–111.38 dB SNR).
