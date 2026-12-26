@@ -2,6 +2,8 @@
 
 ## Original Raspberry Pi Zero W Rev 1.1
 
+See the [ARMv6 experiments](armv6-experiments.md) for separate SMLAD measurements and architecture review findings after 1.2.0.
+
 The [experimental ARMv6 build](pi-zero.md) runs on the single-core
 32-bit Pi Zero W with VFPv2, without NEON. Each measurement used ten
 warm requests for battery announcements with changing percentages after
