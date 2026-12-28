@@ -1,5 +1,74 @@
 # Performance and audio comparison
 
+## Rust performance across devices
+
+On 28 December 2026 we tested Rust release builds from [de5e398](https://github.com/leh/vivian-tts/commit/de5e39870e314957b636f00c7cc623c0997a4cf8).
+For short battery announcements, the experimental Nano Single model cut
+median latency relative to Standard by a factor of **2.19** on the Apple M3 Pro
+and **2.09** on the Intel Core i5-8250U home server with two threads.
+On the original Raspberry Pi Zero W Rev 1.1 with one thread the factor was
+**3.46**. A second thread gave little benefit for either Nano model on the Pi.
+
+| Device | Rust model | Threads | Median (ms) | P95 (ms) | Audio seconds per wall second |
+| --- | --- | ---: | ---: | ---: | ---: |
+| M3 Pro | Standard | 1 | 7.77 | 8.35 | 306.548 |
+| M3 Pro | Standard | 2 | 4.90 | 5.25 | 487.009 |
+| M3 Pro | Nano | 1 | 4.18 | 4.62 | 562.943 |
+| M3 Pro | Nano | 2 | 3.04 | 3.38 | 774.213 |
+| M3 Pro | Nano Single | 1 | 2.86 | 3.09 | 827.838 |
+| M3 Pro | Nano Single | 2 | 2.24 | 2.43 | 1062.063 |
+| i5-8250U | Standard | 1 | 17.33 | 18.21 | 138.459 |
+| i5-8250U | Standard | 2 | 11.60 | 12.30 | 206.339 |
+| i5-8250U | Nano | 1 | 9.27 | 10.03 | 259.515 |
+| i5-8250U | Nano | 2 | 8.33 | 8.82 | 291.008 |
+| i5-8250U | Nano Single | 1 | 6.65 | 7.41 | 359.303 |
+| i5-8250U | Nano Single | 2 | 5.55 | 5.90 | 433.427 |
+| Pi Zero W | Standard | 1 | 1420.53 | 1567.37 | 1.665 |
+| Pi Zero W | Standard | 2 | 1591.97 | 2117.89 | 1.444 |
+| Pi Zero W | Nano | 1 | 552.74 | 1101.76 | 3.655 |
+| Pi Zero W | Nano | 2 | 549.75 | 591.03 | 4.324 |
+| Pi Zero W | Nano Single | 1 | 411.00 | 439.88 | 5.824 |
+| Pi Zero W | Nano Single | 2 | 411.82 | 439.46 | 5.840 |
+
+Each [run](rust-device-runs.csv) used a fresh local Wyoming server, one
+warm-up (“Guten Morgen.”) and 20 sequential requests for “Der Akku ist zu
+0 % geladen.” through “Der Akku ist zu 19 % geladen.” The timer starts
+after connecting and ends at audio-stop. It includes receiving the full
+audio and excludes process startup. Throughput divides total audio duration
+by total elapsed request time. P95 is the 19th fastest request of 20.
+
+For the Mac and home server each column shows the median of five run-level
+statistics. The Pi had one run per configuration. Home server latency varied
+considerably. For example, Nano Single with two threads had run-level P95s
+from 5.71 to 36.16 ms. The Pi results give less evidence about variability.
+PCM was byte-identical across thread counts for each model on each device.
+This check does not compare voice quality across models.
+
+### Repeating the Rust measurements
+
+Place [bench-device.py](../tools/bench-device.py) beside each release
+executable named `vivian`. Run the following in each directory with eSpeak NG
+available. The script tests one and two synthesis threads.
+
+```sh
+# Mac and Linux home server, default precision, five rounds per model
+python3 bench-device.py --runs 20
+
+# Pi Zero W, ARMv6 hard-float, one round per model
+python3 bench-device.py --runs 20 --smlad
+```
+
+Standard uses the repository weights. Nano and Nano Single use experimental
+exports held separately. Build each model with a separate Cargo target
+directory to avoid reusing embedded weights. We checked the embedded model
+bytes in all nine builds. The SHA-256 digests identify the tested model.bin files.
+
+| Model | SHA-256 |
+| --- | --- |
+| Standard | `17a5d6684642fc943646eabb8fac90afb994b295bcfab12923251e07a950f4ab` |
+| Nano | `ff91f28f741ad6fadb6e0034173e9ae1ec24dac4a10bcdc28bd06616f21245e3` |
+| Nano Single | `289b6de8f710b7d39fc477cc998edb84d7d8062d49d7bdd6244f4cc1b48c2418` |
+
 ## Original Raspberry Pi Zero W Rev 1.1
 
 See the [ARMv6 experiments](armv6-experiments.md) for separate SMLAD measurements and architecture review findings after 1.2.0.
