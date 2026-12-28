@@ -1,20 +1,21 @@
 # Vivian on the original Raspberry Pi Zero W
 
 This experimental build targets 32-bit Raspberry Pi OS on the ARM1176
-(ARMv6, hard-float ABI, VFPv2). It runs the embedded Alltag voice in
-FP32 without NEON. Download the ARMv6 archive and its matching checksum
-from [Vivian 1.2.0](https://github.com/leh/vivian-tts/releases/tag/v1.2.0).
+(ARMv6, hard-float ABI, VFPv2). Both Standard and Nano Single use SMLAD by default on ARMv6. Download the ARMv6 archive and its matching checksum
+from [Vivian 1.3.0](https://github.com/leh/vivian-tts/releases/tag/v1.3.0).
 The ARM64 archive cannot run on this CPU. Vivian uses 4×4 FP32
 tiles and prefetches weights and inputs on this CPU.
 
 ## Install and test
 
 On the Pi, check that `uname -m` prints `armv6l` and `getconf LONG_BIT`
-prints `32`. Put the archive and checksum in a fresh directory, then run
+prints `32`. The example selects Nano Single for lower latency. For Standard, remove
+`-Nano-Single` from the filename. Use a fresh directory for each build.
 
 ```sh
-sha256sum -c Vivian-1.2.0-Linux-armv6.tar.gz.sha256
-tar -xzf Vivian-1.2.0-Linux-armv6.tar.gz
+archive=Vivian-1.3.0-Nano-Single-Linux-armv6.tar.gz
+sha256sum -c "$archive.sha256"
+tar -xzf "$archive"
 cd Vivian
 sudo apt install libespeak-ng1 espeak-ng-data
 ./vivian --version
@@ -49,19 +50,19 @@ executable path, or use the repository's local `.cross/ziglang/zig`.
 rustup target add arm-unknown-linux-gnueabihf
 cargo fetch --locked --target arm-unknown-linux-gnueabihf
 sh tools/linux.sh armv6
-sh tools/package.sh target/arm-unknown-linux-gnueabihf/release/vivian dist/Vivian-1.2.0-Linux-armv6.tar.gz armv6
+sh tools/package.sh target/arm-unknown-linux-gnueabihf/release/vivian dist/Vivian-1.3.0-Linux-armv6.tar.gz armv6
 ```
 
-## Try the experimental integer kernel
+## Precision
 
-Build from the current source for this experiment. The 1.2.0 download
-predates `--smlad`. Compare the same sentence with one thread on the Pi.
+Current ARMv6 builds use SMLAD by default for the audio head and adapter.
+Compare both modes with the same sentence and one thread.
 
 ```sh
 ./vivian --fp32 -o float.wav 'Der Akku ist zu 5 % geladen.'
 ./vivian --smlad -o integer.wav 'Der Akku ist zu 5 % geladen.'
 ```
 
-For Wyoming, use `./vivian --server --smlad`. Omit the flag to return to
-FP32. See the [complete synthesis measurements](armv6-experiments.md#complete-synthesis-on-the-pi-zero-w)
+For Wyoming, use `./vivian --server` for SMLAD or `./vivian --server --fp32`
+for floating-point synthesis. See the [complete synthesis measurements](armv6-experiments.md#complete-synthesis-on-the-pi-zero-w)
 for timings and limitations.

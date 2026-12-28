@@ -145,7 +145,7 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=100)
     modes = parser.add_mutually_exclusive_group()
     for flag, help_text in [
-        ("--smlad", "Use the experimental ARM32 integer audio head and adapter"),
+        ("--smlad", "Require the integer audio head and adapter (automatic on ARM32 hard-float)"),
         ("--fp32", "Force floating-point synthesis"),
         ("--int8", "Require the ARM64 INT8 audio head"),
         ("--int8-decoder", "Also use the experimental ARM64 INT8 decoder"),

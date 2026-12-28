@@ -1,12 +1,12 @@
 # Install Vivian for Home Assistant
 
-This guide covers ARM64 and x86-64. For the original Raspberry Pi Zero W on 32-bit Raspberry Pi OS, use the [ARMv6 guide](https://github.com/leh/vivian-tts/blob/v1.2.0/docs/pi-zero.md).
+This guide covers ARM64 and x86-64. For the original Raspberry Pi Zero W on 32-bit Raspberry Pi OS, use the [ARMv6 guide](https://github.com/leh/vivian-tts/blob/v1.3.0/docs/pi-zero.md).
 
 Vivian turns German messages into speech on the CPU. The Linux package includes the executable with its embedded voice model, a smoke test and license texts. It requires 64-bit Linux on x86-64 or ARM64 with glibc 2.28 or later and eSpeak NG with German language data. By default, the server listens only on the local loopback interface.
 
 ## Verify and unpack the package
 
-Download the Linux archive and its matching `.sha256` file from [GitHub Releases](https://github.com/leh/vivian-tts/releases/tag/v1.2.0) or the same CI artifact. Unzip the outer download first if it contains both files. Open a terminal in the download directory.
+Download the Linux archive and its matching `.sha256` file from [GitHub Releases](https://github.com/leh/vivian-tts/releases/tag/v1.3.0) or the same CI artifact. Unzip the outer download first if it contains both files. Open a terminal in the download directory.
 
 ### Raspberry Pi 4 and 5
 
@@ -14,15 +14,15 @@ Use 64-bit Raspberry Pi OS. `uname -m` should print `aarch64` and `getconf LONG_
 
 ### Installation on Debian-based systems
 
-Use a fresh directory to keep earlier installations intact. These commands select the ARM64 or x86-64 archive for version 1.2.0.
+Use a fresh directory to keep earlier installations intact. The commands below select Standard. For Nano Single, set `archive="Vivian-1.3.0-Nano-Single-Linux-$(uname -m).tar.gz"` instead. Both builds use the same Wyoming voice ID. Extract them in separate directories.
 
 ```sh
-archive="Vivian-1.2.0-Linux-$(uname -m).tar.gz"
+archive="Vivian-1.3.0-Linux-$(uname -m).tar.gz"
 sha256sum -c "$archive.sha256"
 sudo apt install libespeak-ng1 espeak-ng-data
-mkdir vivian-1.2.0
-tar -xzf "$archive" -C vivian-1.2.0
-cd vivian-1.2.0/Vivian
+mkdir vivian-1.3.0
+tar -xzf "$archive" -C vivian-1.3.0
+cd vivian-1.3.0/Vivian
 ./vivian --version
 sh pruefen.sh
 ```

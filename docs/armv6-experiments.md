@@ -63,9 +63,10 @@ alternate iterations. Report the median of the three run medians.
 
 ## Complete synthesis on the Pi Zero W
 
-The experimental `--smlad` mode batches eight frames for 11 dense head
+The `--smlad` mode batches eight frames for 11 dense head
 projections and all three adapter convolutions. All text layers, including
-pitch and voicing, use FP32. ARMv6 still defaults to FP32.
+pitch and voicing, use FP32. Current ARMv6 builds select SMLAD automatically. Use `--fp32`
+to run the entire model in floating point.
 
 Both measurements used the same binary on the original Pi Zero W Rev 1.1.
 Each server handled one warm-up and ten timed battery requests (0–9 percent)
@@ -94,6 +95,13 @@ for mode in ("--fp32", "--smlad"):
     run("./vivian", 1, 10, 0, mode)
 PYTHON
 ```
+
+On the same Pi, a one-thread Wyoming comparison covered 12 German inputs
+including times, negative temperatures, questions and multi-sentence alerts.
+Automatic selection and explicit `--smlad` produced identical PCM for every
+input. Against `--fp32`, sample counts matched and PCM SNR ranged from
+78.13 to 79.85 dB (median 78.89 dB). The largest absolute difference was
+five 16-bit steps. These measurements do not measure listener preference.
 
 ## Architecture review
 

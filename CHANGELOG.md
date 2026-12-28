@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2026-12-28)
+
+- Offer Standard and Nano Single separately for Linux ARMv6, ARM64 and x86-64. Both use the Alltag Wyoming voice ID.
+- Reduce median latency on the original Raspberry Pi Zero W from 1,421 ms with Standard to 411 ms with Nano Single in a [short battery announcement test](docs/benchmark.md#rust-performance-across-devices).
+- Enable SMLAD automatically on ARM32 hard-float. Use `--fp32` to compare with floating-point synthesis.
+- Build each variant separately and verify its embedded weights before packaging.
+
 ## 1.2.0 (2026-12-26)
 
 - Add an experimental ARMv6 hard-float package for the original Raspberry Pi Zero W running 32-bit Raspberry Pi OS.

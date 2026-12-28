@@ -32,26 +32,33 @@ tar -xzf "$stage/out/$name-Source.tar.gz" -C "$stage/test"
 export ZIG="$PWD/.cross/ziglang/zig"
 export ZIG_GLOBAL_CACHE_DIR="$PWD/.zig-cache"
 export CARGO_HOME="$stage/empty-cargo"
+check_model() (
+set -eu
+model=$1
+suffix=$2
+build=$3
+testdir="$stage/test/$model"
+mkdir "$testdir"
 for arch in armv6 aarch64 x86_64; do
-    archive="$name-Linux-$arch.tar.gz"
+    archive="$name$suffix-Linux-$arch.tar.gz"
     (
         cd "$stage/test/$name"
         . ./tools/linux-target.sh
-        sh tools/linux.sh "$arch"
-        sh tools/package.sh "target/$target/release/vivian" "$stage/out/$archive" "$arch"
+        sh tools/linux.sh "$arch" "$model"
+        sh tools/package.sh "$build/$target/release/vivian" "$stage/out/$archive" "$arch"
     )
     (cd "$stage/out" && sha256sum -c "$archive.sha256")
-    mkdir "$stage/test/$arch"
-    tar -xzf "$stage/out/$archive" -C "$stage/test/$arch"
+    mkdir "$testdir/$arch"
+    tar -xzf "$stage/out/$archive" -C "$testdir/$arch"
     for file in vivian LICENSE LICENSE-Paradee NOTICE LIZENZEN.txt README.md pruefen.sh bench-device.py; do
-        test -s "$stage/test/$arch/Vivian/$file"
+        test -s "$testdir/$arch/Vivian/$file"
     done
 done
-zero="$stage/test/armv6/Vivian/vivian"
+zero="$testdir/armv6/Vivian/vivian"
 LC_ALL=C readelf -h "$zero" | grep -q 'Machine:.*ARM'
 LC_ALL=C readelf -l "$zero" | grep -q '/lib/ld-linux-armhf.so.3'
 LC_ALL=C readelf -A "$zero" | grep -q 'Tag_CPU_arch: v6$'
-arm="$stage/test/aarch64/Vivian/vivian"
+arm="$testdir/aarch64/Vivian/vivian"
 LC_ALL=C readelf -h "$arm" | grep -q AArch64
 # Check the load segments on systems with 16 KiB pages.
 readelf -lW "$arm" | awk '/^  LOAD / {print $NF}' | python3 -c '
@@ -59,12 +66,15 @@ import sys
 alignments = [int(value, 16) for value in sys.stdin]
 assert alignments and min(alignments) >= 16384, alignments
 '
-bin="$stage/test/x86_64/Vivian/vivian"
+bin="$testdir/x86_64/Vivian/vivian"
 test "$("$bin" --version)" = "vivian $version"
-sh "$stage/test/x86_64/Vivian/pruefen.sh"
+sh "$testdir/x86_64/Vivian/pruefen.sh"
 # Check the server with the system library and a separate Wyoming client.
 PYTHONPATH="$PWD/referenz/Vivian-HA" PYTHONDONTWRITEBYTECODE=1 \
     "${PYTHON:-.venv/bin/python}" tools/bench.py "$bin" 2 check
+)
+check_model standard "" target
+check_model nano-single "-Nano-Single" target/nano-single-release/target
 (
     cd "$stage/out"
     sha256sum "$name-Source.tar.gz" > "$name-Source.tar.gz.sha256"

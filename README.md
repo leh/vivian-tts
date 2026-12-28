@@ -16,15 +16,17 @@ These samples were generated with Vivian 1.1.0 in FP32 mode. The voice is **Allt
 
 ## Make your first announcement
 
-Download the archive for your Linux machine from [Vivian 1.2.0](https://github.com/leh/vivian-tts/releases/tag/v1.2.0) along with its matching `.sha256` file.
+Download the archive for your Linux machine from [Vivian 1.3.0](https://github.com/leh/vivian-tts/releases/tag/v1.3.0) along with its matching `.sha256` file.
 
 | System | Archive |
 | --- | --- |
-| Original [Pi Zero W](docs/pi-zero.md) with 32-bit Raspberry Pi OS | `Vivian-1.2.0-Linux-armv6.tar.gz` |
-| Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS | `Vivian-1.2.0-Linux-aarch64.tar.gz` |
-| 64-bit Intel or AMD Linux PC | `Vivian-1.2.0-Linux-x86_64.tar.gz` |
+| Original [Pi Zero W](docs/pi-zero.md) with 32-bit Raspberry Pi OS | `Vivian-1.3.0-Linux-armv6.tar.gz` |
+| Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS | `Vivian-1.3.0-Linux-aarch64.tar.gz` |
+| 64-bit Intel or AMD Linux PC | `Vivian-1.3.0-Linux-x86_64.tar.gz` |
 
-For the original Pi Zero W, follow the [ARMv6 guide](docs/pi-zero.md) and start with one thread. For ARM64 and x86-64, follow the [installation guide](docs/installation.md) to verify the checksum, install eSpeak NG and unpack the archive. From the extracted `Vivian` directory, run the smoke test and create a WAV file.
+The table lists **Standard**. For **Nano Single**, insert `-Nano-Single` before `-Linux`, for example `Vivian-1.3.0-Nano-Single-Linux-armv6.tar.gz`. Both packages use the same commands and Wyoming voice ID. Extract them in separate directories. Nano Single uses a smaller decoder and may sound different. On the original Pi Zero W its [median synthesis time](docs/benchmark.md#rust-performance-across-devices) was 411 ms versus 1,421 ms for Standard on short battery announcements.
+
+For the original Pi Zero W, follow the [ARMv6 guide](docs/pi-zero.md) and start with one thread. Current ARMv6 source builds use SMLAD by default and accept `--fp32` for floating-point synthesis. For ARM64 and x86-64, follow the [installation guide](docs/installation.md) to verify the checksum, install eSpeak NG and unpack the archive. From the extracted `Vivian` directory, run the smoke test and create a WAV file.
 
 ```sh
 sh pruefen.sh

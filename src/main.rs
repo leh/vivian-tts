@@ -41,7 +41,7 @@ struct Args {
     /// Require the INT8 audio head (automatic on ARM64 with dot product)
     #[arg(long, conflicts_with = "features")]
     int8: bool,
-    /// Experimental integer audio head and adapter on 32-bit ARM hard-float
+    /// Require the integer audio head and adapter (automatic on ARM32 hard-float)
     #[arg(long, conflicts_with_all = ["int8", "int8_decoder", "features","fp32"])]
     smlad: bool,
     /// Force floating-point synthesis on all CPUs
@@ -137,7 +137,11 @@ impl Args {
             );
             return Ok(Precision::Smlad);
         }
-        Ok(if self.fp32 || !supported {
+        Ok(if self.fp32 {
+            Precision::Fp32
+        } else if !supported && Precision::Smlad.supported() {
+            Precision::Smlad
+        } else if !supported {
             Precision::Fp32
         } else if self.int8_decoder {
             Precision::Decoder
@@ -214,7 +218,12 @@ fn precision_selection() {
     for flag in ["--fp32", "--int8", "--int8-decoder", "--features"] {
         assert!(Args::try_parse_from(["vivian", "--smlad", flag]).is_err());
     }
-    assert_eq!(auto.precision(false).unwrap(), Precision::Fp32);
+    let default = if cfg!(all(target_arch = "arm", target_abi = "eabihf")) {
+        Precision::Smlad
+    } else {
+        Precision::Fp32
+    };
+    assert_eq!(auto.precision(false).unwrap(), default);
     assert_eq!(auto.precision(true).unwrap(), Precision::Head);
     for supported in [false, true] {
         assert_eq!(
