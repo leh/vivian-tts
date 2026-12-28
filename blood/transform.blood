@@ -1,0 +1,108 @@
+namespace vivian
+
+@derive(Copy)
+priv struct Complex {
+    re: f32,
+    im: f32,
+}
+
+priv fn cis(angle: f32) -> Complex {
+    Complex { re: angle.cos(), im: angle.sin() }
+}
+
+priv fn multiply(a: Complex, b: Complex) -> Complex {
+    Complex { re: a.re*b.re - a.im*b.im, im: a.re*b.im + a.im*b.re }
+}
+
+priv fn zeroes(n: u64) -> Vec<Complex> {
+    Vec.filled<Complex>(n, Complex { re: 0.0, im: 0.0 })
+}
+
+priv struct Window {
+    n: u64,
+    hop: u64,
+    win: Vec<f32>,
+    roots: Vec<Complex>,
+    band: Vec<u64>,
+    fraction: Vec<f32>,
+}
+
+priv fn window(n: u64, hop: u64, bands: u64) -> Window {
+    let win = Vec.new<f32>()
+    let roots = Vec.new<Complex>()
+    let band = Vec.new<u64>()
+    let fraction = Vec.new<f32>()
+    for i in 0..n {
+        let angle = std.f64.TAU * i.to_f64() / n.to_f64()
+        let value = (0.5 - 0.5*angle.cos()).to_f32()
+        win.push(if n == 600 && hop == 300 { value.sqrt() } else { value })
+        roots.push(Complex { re: angle.cos().to_f32(), im: -angle.sin().to_f32() })
+    }
+    let top: f32 = 12000.0 / 700.0
+    for i in 0..=(n/2) {
+        let position = (24000.0*i.to_f32()/n.to_f32()/700.0).log1p() / top.log1p() * (bands-1).to_f32()
+        let j = std.num.min(position.to_u64(), bands-2)
+        band.push(j)
+        fraction.push(position - j.to_f32())
+    }
+    Window { n: n, hop: hop, win: move win, roots: move roots, band: move band, fraction: move fraction }
+}
+
+// Both Vivian window sizes factor into 2, 3 and 5. Gather strided
+// subtransforms into adjacent blocks, then combine one column at a time.
+priv fn transform(w: Window, input: [Complex], mut out: Vec<Complex>, base: u64, stride: u64, dst: u64) {
+    let n = w.n / stride
+    if n == 1 {
+        out[dst] = input[base]
+        return
+    }
+    let radix: u64 = if n%5 == 0 { 5 } else if n%3 == 0 { 3 } else { 2 }
+    let size = n/radix
+    for j in 0..radix {
+        transform(w,input,mut out,base+j*stride,stride*radix,dst+j*size)
+    }
+    for k in 0..size {
+        let a = out[dst+k]
+        let b = out[dst+k+size]
+        let c = if radix >= 3 { out[dst+k+2*size] } else { a }
+        let d = if radix == 5 { out[dst+k+3*size] } else { a }
+        let e = if radix == 5 { out[dst+k+4*size] } else { a }
+        for j in 0..radix {
+            let at = k+j*size
+            let step = at*stride
+            let v = multiply(b,w.roots[step])
+            let re = a.re + v.re
+            let im = a.im + v.im
+            if radix >= 3 {
+                let t = multiply(c,w.roots[2*step%w.n])
+                re += t.re
+                im += t.im
+            }
+            if radix == 5 {
+                let u = multiply(d,w.roots[3*step%w.n])
+                let z = multiply(e,w.roots[4*step%w.n])
+                re += u.re + z.re
+                im += u.im + z.im
+            }
+            out[dst+at] = Complex { re: re, im: im }
+        }
+    }
+}
+
+test "forward FFT and conjugate inverse recover both Vivian windows" {
+    let lengths: Vec<u64> = [150,600]
+    for n in lengths {
+        let w = window(n,n/2,24)
+        let x = zeroes(n)
+        x[7] = Complex { re: 1.0, im: 0.0 }
+        let y = zeroes(n)
+        transform(w,x,mut y,0,1,0)
+        for i in 0..n {
+            assert (y[i].im-w.roots[i*7%n].im).abs() < 0.00001
+            let v = y[i]
+            y[i] = Complex { re: v.re, im: -v.im }
+        }
+        transform(w,y,mut x,0,1,0)
+        assert (x[7].re-n.to_f32()).abs() < 0.001
+    }
+}

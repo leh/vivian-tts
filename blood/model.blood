@@ -1,0 +1,295 @@
+namespace vivian
+
+priv struct Tensor {
+    rows: u64,
+    width: u64,
+    taps: u64,
+    data: Vec<f32>,
+}
+
+priv struct Model {
+    weights: Map<str, Tensor>,
+}
+
+priv fn floats(raw: [u8]) -> Vec<f32> {
+    let reader = std.bytes.Reader.new(raw)
+    let out = Vec.with_capacity<f32>(raw.len() / 4)
+    while reader.u32_le() is .Some(bits) {
+        out.push(std.f32.from_bits(bits))
+    }
+    out
+}
+
+priv fn load_model(meta: std.json.Cursor, raw: [u8]) -> Model fails { std.json.Bad, std.Malformed } {
+    let layers = meta.field("layers")?
+    let offset: u64 = 0
+    let weights = Map.new<str, Tensor>()
+    while layers.next_elem()? is .Some(item) {
+        let name = item.index(0)?.as_str()?
+        let dims: Vec<u64> = item.index(1)?.decode()?
+        let n = dims[0]
+        let k = dims.get(2) ?? 1
+        let width = (dims.get(1) ?? 1) * k
+        let end = offset + n * 4
+        if end > raw.len() { fail std.Malformed { at: offset } }
+        let scales = floats(raw[offset..end])
+        offset = end
+        let values = Vec.with_capacity<f32>(n * width)
+        if dims.len() == 1 {
+            values = move scales
+        } else {
+            if n * width > raw.len() - offset { fail std.Malformed { at: offset } }
+            for i in 0..n {
+                for j in 0..width {
+                    let byte = raw[offset + i * width + j].to_i32()
+                    let signed = if byte > 127 { byte - 256 } else { byte }
+                    values.push(signed.to_f32() * scales[i])
+                }
+            }
+            offset += n * width
+        }
+        weights.insert(move name, Tensor { rows: n, width: width, taps: k, data: move values })
+    }
+    if offset != raw.len() { fail std.Malformed { at: offset } }
+    Model { weights: move weights }
+}
+
+priv fn Model.tensor(m: Model, key: str) -> view Tensor from { m } fails { NotFound } {
+    let .Some(t) = m.weights.get_view(key) else { fail NotFound {} }
+    t
+}
+
+priv fn Model.norm(m: Model, x: [f32], key: str) -> Vec<f32> fails { NotFound } {
+    let w = m.tensor("$key.weight")?
+    let b = m.tensor("$key.bias")?
+    let n = w.rows
+    let y = Vec.with_capacity<f32>(x.len())
+    for i in 0..(x.len() / n) {
+        let mean: f32 = 0.0
+        for j in 0..n { mean += x[i * n + j] }
+        mean /= n.to_f32()
+        let variance: f32 = 0.0
+        for j in 0..n {
+            let d = x[i * n + j] - mean
+            variance += d * d
+        }
+        let inv: f32 = 1.0 / (variance / n.to_f32() + 0.00001).sqrt()
+        for j in 0..n {
+            y.push((x[i * n + j] - mean) * inv * w.data[j] + b.data[j])
+        }
+    }
+    y
+}
+
+// Independent accumulators keep multiply-adds in flight on ARM64.
+priv fn dot(x: [f32], w: [f32]) -> f32 {
+    let a = std.simd.f32x4.splat(0.0)
+    let b = std.simd.f32x4.splat(0.0)
+    let i: u64 = 0
+    while i+8 <= x.len() {
+        a = std.simd.f32x4.fma(std.simd.f32x4.load_slice(x,i), std.simd.f32x4.load_slice(w,i), a)
+        b = std.simd.f32x4.fma(std.simd.f32x4.load_slice(x,i+4), std.simd.f32x4.load_slice(w,i+4), b)
+        i += 8
+    }
+    let sum = std.simd.f32x4.reduce_add(a+b)
+    for j in i..x.len() { sum += x[j]*w[j] }
+    sum
+}
+
+test "dot product includes the scalar tail" {
+    assert dot([1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0],[1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,2.0]) == 54.0
+}
+
+priv fn project(x: [f32], w: Tensor, bias: [f32], dilation: u64) -> Vec<f32> {
+    let depthwise = w.taps > 1 && w.width == w.taps
+    let channels = if depthwise { w.rows } else { w.width / w.taps }
+    let frames = x.len() / channels
+    let y = Vec.with_capacity<f32>(frames * w.rows)
+    let pad = w.taps / 2 * dilation
+    for t in 0..frames {
+        for c in 0..w.rows {
+            let acc: f32 = 0.0
+            for k in 0..w.taps {
+                let pos = t + k * dilation
+                if pos >= pad && pos - pad < frames {
+                    let first = (pos - pad) * channels
+                    if depthwise {
+                        acc += x[first + c] * w.data[c * w.width + k]
+                    } else {
+                        let base = c * w.width + k * channels
+                        acc += dot(x[first..first+channels], w.data[base..base+channels])
+                    }
+                }
+            }
+            y.push(acc + bias[c])
+        }
+    }
+    y
+}
+
+priv fn Model.layer(m: Model, x: [f32], key: str, dilation: u64) -> Vec<f32> fails { NotFound } {
+    project(x, m.tensor("$key.weight")?, m.tensor("$key.bias")?.data, dilation)
+}
+
+test "dilated depthwise convolution preserves channels" {
+    let w = Tensor { rows: 2, width: 3, taps: 3, data: [1.0,3.0,5.0,2.0,4.0,6.0] }
+    let y = project([1.0,10.0,2.0,20.0,3.0,30.0], w, [0.0,0.0], 2)
+    assert y[0] == 18.0 && y[1] == 220.0 && y[5] == 140.0
+}
+
+test "load signed int8 and bias" {
+    let source = r#"{"layers":[["one.weight",[1,2]],["one.bias",[1]]]}"#
+    let raw: Vec<u8> = [0,0,128,63,255,2,0,0,128,63]
+    let m = load_model(std.json.Cursor.new(source), raw)?
+    let y = m.layer([2.0,3.0], "one", 1)?
+    assert y[0] == 5.0
+}
+
+priv fn activate(mut xs: Vec<f32>, gelu: bool) {
+    for v in mut xs {
+        let z = if gelu { 1.5957692 * v * (1.0 + 0.044715 * v * v) } else { v }
+        v = v / (1.0 + (-z).exp())
+    }
+}
+
+priv fn Model.blocks(m: Model, move x: Vec<f32>, key: str) -> Vec<f32> fails { NotFound } {
+    let dilations: Vec<u64> = [1,2,4,1]
+    for i in 0..4 {
+        let k = "$key.$i"
+        let norm = m.norm(x, "$k.norm")?
+        let z = m.layer(norm, "$k.conv", dilations[i])?
+        activate(mut z, false)
+        let y = m.layer(z, "$k.out.2", 1)?
+        for j in 0..x.len() { x[j] += y[j] }
+    }
+    x
+}
+
+priv fn Model.expand(m: Model, features: [u64]) -> Vec<f32> fails { NotFound } {
+    let count = features.len() / 7
+    let other = Vec.with_capacity<f32>(count * 5)
+    for i in 0..count {
+        for j in 2..7 { other.push(features[i * 7 + j].to_f32()) }
+    }
+    let h = m.layer(other, "text.other", 1)?
+    let phones = m.tensor("text.phoneme.weight")?
+    let stress = m.tensor("text.stress.weight")?
+    let style = m.tensor("text.style.weight")?
+    for i in 0..count {
+        let p = features[i * 7] * 112
+        let s = features[i * 7 + 1] * 112
+        for j in 0..112 {
+            let at = i * 112 + j
+            let value = phones.data[p+j] + 0.35 * stress.data[s+j] + h[at] + 0.4 * style.data[j]
+            h[at] = value
+        }
+    }
+    let hidden = m.blocks(move h, "text.text")?
+    let dur = m.layer(m.norm(hidden, "text.dur.0")?, "text.dur.1", 1)?
+    activate(mut dur, false)
+    let lengths = m.layer(dur, "text.dur.3", 1)?
+    let total: f64 = 0.0
+    let frames = Vec.new<f32>()
+    for i in 0..count {
+        let start = total.round_ties_even().to_u64()
+        let min_len: f32 = if features[i*7] > 3 { 1.0 } else { 0.0 }
+        total += (lengths[i]+1.6).clamp(0.0,3.8).expm1().max(min_len).to_f64()
+        let width = total.round_ties_even().to_u64() - start
+        let w = width.to_f32()
+        for j in 0..width {
+            for a in 0..112 { frames.push(hidden[112*i+a] + style.data[a]*0.3) }
+            let left = j.to_f32() + 0.5
+            frames.push(left/w - 0.5)
+            frames.push(w.ln() - 0.5)
+            frames.push(left.min(8.0)/8.0)
+            frames.push((w-left).min(8.0)/8.0)
+        }
+    }
+    frames
+}
+
+priv struct Spectra {
+    pitch: Vec<f32>,
+    main: Vec<f32>,
+    burst: Vec<f32>,
+}
+
+priv fn nano(m: Model, frames: [f32]) -> Spectra fails { NotFound } {
+    let h = m.layer(frames,"nano.start",1)?
+    let dilations: Vec<u64> = [1,2,4,2,1,1]
+    for i in 0..6 {
+        let k = "nano.blocks.$i"
+        let dw = m.layer(h,"$k.dw",dilations[i])?
+        let y = m.layer(m.norm(dw,"$k.mix.0")?,"$k.mix.1",1)?
+        activate(mut y,false)
+        let residual = m.layer(y,"$k.mix.3",1)?
+        for j in 0..h.len() { h[j] += residual[j] }
+    }
+    let width = m.tensor("nano.output.1.weight")?.rows
+    if width != 740 && width != 1380 { fail NotFound {} }
+    // Single-hop rows have one unused padding value after the burst.
+    let end: u64 = if width == 740 { 643 } else { 1284 }
+    let y = m.layer(m.norm(h,"nano.output.0")?,"nano.output.1",1)?
+    let pitch = Vec.new<f32>()
+    let main = Vec.new<f32>()
+    let burst = Vec.new<f32>()
+    for i in 0..(y.len()/width) {
+        let start = i*width
+        let logf = y[start+1].clamp(-2.5,2.5)
+        pitch.push(if y[start] > 0.0 { 200.0 * (logf/5.0).exp() } else { 0.0 })
+        for j in 2..end { main.push(y[start+j]) }
+        for j in end..(end+96) { burst.push(y[start+j]) }
+    }
+    Spectra { pitch: move pitch, main: move main, burst: move burst }
+}
+
+priv fn predict(m: Model, features: [u64]) -> Spectra fails { NotFound } {
+    let frames = m.expand(features)?
+    if m.weights.get_view("nano.start.weight") is .Some(_) { return nano(m,frames)? }
+    let y = m.layer(frames, "text.frame", 1)?
+    let encoded = m.blocks(move y, "text.spectral")?
+    let out = m.layer(m.norm(encoded, "text.out.0")?, "text.out.1", 1)?
+    let pitch = Vec.new<f32>()
+    let z = Vec.new<f32>()
+    for i in 0..(out.len()/82) {
+        let offset = i*82
+        let voiced = out[offset+80] > 0.0
+        let logf = out[offset+81].clamp(-2.5,2.5)
+        pitch.push(if voiced { 200.0 * (logf/5.0).exp() } else { 0.0 })
+        for j in 0..80 { z.push(out[offset+j]) }
+        z.push(if voiced { 1.0 } else { 0.0 })
+        z.push(if voiced { logf } else { 0.0 })
+    }
+    for i in 0..2 {
+        z = m.layer(z, "adapter.net.${i*2}", 1)?
+        activate(mut z,false)
+    }
+    let adapted = m.layer(z,"adapter.net.4",1)?
+    let h = m.norm(m.layer(adapted,"kopf.inp",1)?, "kopf.norm0")?
+    for i in 0..4 {
+        let k = "kopf.blocks.$i"
+        let v = m.norm(m.layer(h,"$k.dw",1)?, "$k.norm")?
+        let a = m.layer(v,"$k.pw1",1)?
+        activate(mut a,true)
+        let b = m.layer(a,"$k.pw2",1)?
+        let gamma = m.tensor("$k.gamma")?
+        for j in 0..h.len() { h[j] += gamma.data[j%160] * b[j] }
+    }
+    let last = m.norm(h, "kopf.norm1")?
+    Spectra {
+        pitch: move pitch,
+        main: m.layer(last,"kopf.out",1)?,
+        burst: m.layer(last,"kopf.out_b",1)?,
+    }
+}
+
+test "model predicts two spectra per frame" {
+    provide { std.sys.Host } {
+        let meta = std.sys.Fs.read("../assets/meta.json")?
+        let m = load_model(std.json.Cursor.new(meta), std.sys.Fs.read("../assets/model.bin")?)?
+        let s = predict(m,[2,0,0,0,0,0,0,7,1,0,0,0,0,0,3,0,0,0,0,0,0])?
+        assert s.pitch.len() > 0
+        assert s.main.len() == 1282*s.pitch.len()
+        assert s.burst.len() == 96*s.pitch.len()
+    }
+}

@@ -1,0 +1,76 @@
+namespace vivian
+
+priv fn number(n: u64, ones: Vec<str>, tens: Vec<str>) -> str {
+    if n < 20 { return ones[n].clone() }
+    if n < 100 {
+        let rest = n%10
+        let prefix = if rest == 0 { "" } else if rest == 1 { "einund" } else { "${ones[rest]}und" }
+        return "$prefix${tens[n/10]}"
+    }
+    let div: u64 = if n >= 1000 { 1000 } else { 100 }
+    let unit = if div == 1000 { "tausend" } else { "hundert" }
+    let prefix = if n/div == 1 { "ein" } else { number(n/div,ones,tens) }
+    let suffix = if n%div == 0 { "" } else { number(n%div,ones,tens) }
+    "$prefix$unit$suffix"
+}
+
+priv fn digit(c: u8) -> bool { c >= 48 && c <= 57 }
+
+// Slice only at ASCII delimiters so that German UTF-8 words stay intact.
+priv fn normalize(meta: std.json.Cursor, text: str) -> str fails { std.json.Bad, std.Malformed } {
+    let ones: Vec<str> = meta.field("ones")?.decode()?
+    let tens: Vec<str> = meta.field("tens")?.decode()?
+    let s = text.replace("CO₂","CO zwei").replace("CO2","CO zwei").replace("°C"," Grad ").replace("°"," Grad ").replace("%"," Prozent ").replace("&"," und ").replace("−","-").replace("\n"," ").replace("\t"," ")
+    let b: [u8] = s
+    let out = ""
+    let i: u64 = 0
+    while i < b.len() {
+        let start = i
+        while i < b.len() && !digit(b[i]) { i += 1 }
+        if i > start && i < b.len() && b[i-1] == 45 {
+            out.push(s[start..i-1])
+            out.push("minus ")
+        } else {
+            out.push(s[start..i])
+        }
+        if i == b.len() { break }
+        let first = i
+        let n: u64 = 0
+        while i < b.len() && digit(b[i]) {
+            if i-first >= 6 { fail std.Malformed { at: first } }
+            n = n*10 + (b[i]-48).to_u64()
+            i += 1
+        }
+        if n < 24 && i+2 < b.len() && b[i] == 58 && digit(b[i+1]) && digit(b[i+2]) && b[i+1] < 54 {
+            let minutes = (b[i+1]-48).to_u64()*10+(b[i+2]-48).to_u64()
+            out.push(if n == 1 { "ein" } else { number(n,ones,tens) })
+            out.push(" Uhr")
+            if minutes > 0 { out.push(" "); out.push(number(minutes,ones,tens)) }
+            i += 3
+            if s[i..s.len()].starts_with(" Uhr") { i += 4 }
+            continue
+        }
+        let tail = s[i..s.len()].trim()
+        let singular = n == 1 && (tail.starts_with("Grad") || tail.starts_with("Prozent") || tail.starts_with("Uhr"))
+        out.push(if singular { "ein" } else { number(n,ones,tens) })
+        if i+1 < b.len() && (b[i] == 44 || b[i] == 46) && digit(b[i+1]) {
+            out.push(" Komma")
+            i += 1
+            while i < b.len() && digit(b[i]) {
+                out.push(" ")
+                out.push(ones[(b[i]-48).to_u64()])
+                i += 1
+            }
+        }
+    }
+    out
+}
+
+test "German sensor readings and times" {
+    provide { std.sys.Host } {
+        let bytes = std.sys.Fs.read("../assets/meta.json")?
+        let meta = std.json.Cursor.new(bytes)
+        let s = normalize(meta,"Um 06:42 Uhr draußen −3,05 °C")?
+        assert s.trim() == "Um sechs Uhr zweiundvierzig draußen minus drei Komma null fünf  Grad"
+    }
+}

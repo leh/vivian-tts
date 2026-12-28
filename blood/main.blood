@@ -1,0 +1,107 @@
+namespace vivian
+
+// K-weighting and two-stage loudness gating, matching Vivian at 24 kHz.
+priv fn pcm(samples: [f32]) -> Vec<i16> fails { std.Malformed } {
+    let n = samples.len()+5700
+    let peak: f32 = 0.0
+    let a: f64 = 0.0
+    let b: f64 = 0.0
+    let c: f64 = 0.0
+    let d: f64 = 0.0
+    let count = std.num.max((n.to_f64()/2400.0).round_ties_even().to_u64(),4)-3
+    let blocks = Vec.filled<f64>(count+4,0.0)
+    for i in 0..n {
+        let v: f32 = if i>=1800 && i < n-3900 { samples[i-1800] } else { 0.0 }
+        if !v.is_finite() { fail std.Malformed { at: i } }
+        peak = peak.max(v.abs())
+        let x = v.to_f64()
+        let y = 1.4882072262438641*x+a
+        a = -2.2484806333108724*x+1.3917702523418953*y+b
+        b = 0.9061921336117813*x-0.5376889788866684*y
+        let z = 0.9901252808218954*y
+        let w = z+c
+        c = -2.0*z+1.9802015643872017*w+d
+        d = z-0.9802995589003801*w
+        blocks[i/2400] += w*w
+    }
+    let energy = Vec.new<f64>()
+    let sum: f64 = 0.0
+    let ten: f64 = 10.0
+    for i in 0..count {
+        let e = (blocks[i]+blocks[i+1]+blocks[i+2]+blocks[i+3])/9600.0
+        if e > ten.pow(-6.9309) {
+            energy.push(e)
+            sum += e
+        }
+    }
+    if energy.is_empty() { fail std.Malformed { at: 0 } }
+    let gate = sum*0.1/energy.len().to_f64()
+    let kept: f64 = 0.0
+    sum = 0.0
+    for e in energy {
+        if e > gate {
+            sum += e
+            kept += 1.0
+        }
+    }
+    let gain = (ten.pow(-2.0309)*kept/sum).sqrt().to_f32().min(0.89/peak)
+    let out = Vec.filled<i16>(n,0)
+    for i in 0..samples.len() {
+        out[i+1800] = (samples[i]*gain*32767.0).round_ties_even().to_i16()
+    }
+    out
+}
+
+priv fn say(dir: str, text: str) -> Vec<i16> needs { std.sys.Fs, Speech, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.json.Bad, NotFound } {
+    let bytes = std.sys.Fs.read("$dir/meta.json")?
+    let meta = std.json.Cursor.new(bytes)
+    let model = load_model(meta,std.sys.Fs.read("$dir/model.bin")?)?
+    let bank = floats(std.sys.Fs.read("$dir/noise.bin")?)
+    if bank.len() != 192000 || text.len() > 4800 { fail std.Malformed { at: 0 } }
+    let signal = Vec.new<f32>()
+    let seed: u64 = 19
+    let normalized = normalize(meta,text)?.replace("!",".").replace(". ",".;").replace("? ","?;")
+    for clause in normalized.split(";") {
+        let sentence = clause.trim()
+        if sentence.is_empty() { continue }
+        if seed >= 51 { fail std.Malformed { at: 32 } }
+        if !sentence.ends_with(".") && !sentence.ends_with("?") { sentence.push(".") }
+        let input = features(meta,sentence)?
+        let predicted = predict(model,input)?
+        if predicted.pitch.is_empty() { fail std.Malformed { at: 0 } }
+        let part = render(predicted,bank,seed)
+        if seed > 19 {
+            for j in 0..2640 { signal.push(0.0) }
+        }
+        for sample in part { signal.push(sample) }
+        seed += 1
+    }
+    pcm(signal)?
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, std.json.Bad, NotFound, audio.Error } {
+    provide { std.sys.Host, Speech } {
+        let args = std.os.args()
+        if args.len() != 3 || args[0] != "-o" {
+            std.sys.Stdio.eprintln("Aufruf: vivian -o ansage.wav 'Guten Morgen.'")
+            return 2
+        }
+        if std.sys.Fs.exists(args[1])? {
+            std.sys.Stdio.eprintln("Ausgabedatei existiert bereits.")
+            return 2
+        }
+        let default_dir = if std.sys.Fs.exists("assets/meta.json")? { "assets" } else { "../assets" }
+        let dir = std.sys.Env.var("VIVIAN_ASSETS") ?? default_dir
+        let samples = say(dir,args[2])?
+        let wav = audio.encode_wav_pcm16(samples,24000,1)?
+        std.sys.Fs.write(args[1],wav)?
+        0
+    }
+}
+
+test "PCM keeps leading and trailing silence" {
+    let samples = Vec.filled<f32>(6000,0.0)
+    samples[300] = 1.0
+    let y = pcm(samples)?
+    assert y.len() == 11700 && y[2100] > 0 && y[2099] == 0
+}

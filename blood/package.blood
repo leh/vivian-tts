@@ -1,0 +1,11 @@
+Package {
+    name: "vivian"
+    version: "0.1.0"
+    entry: "vivian.main"
+    ffi: Ffi {
+        symbols: ["vivian_ipa"]
+        common: Link { c_sources: ["espeak.c"] }
+        linux: Link { libs: ["dl"] }
+    }
+    deps: [Dep { name: "audio", source: .Blood, caps: [.Fs] }]
+}

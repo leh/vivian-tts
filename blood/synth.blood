@@ -1,0 +1,154 @@
+// SourceFilterHead2, Paradee by Sahil Mahendrakar (Apache-2.0).
+namespace vivian
+
+priv fn uniform(mut state: u64) -> f32 {
+    state = state.wrapping_mul(6364136223846793005).wrapping_add(1)
+    ((state >> 40).to_f32() + 1.0) / 16777216.0
+}
+
+// Channels 0..5 contain noise, two quadrature pairs and the harmonic source.
+priv fn excitation(pitch: [f32], bank: [f32], seed: u64) -> Vec<f32> {
+    let n = 300*pitch.len()
+    let x = Vec.filled<f32>(6*n,0.0)
+    let cached = if seed <= 20 { std.num.min(n,96000) } else { 0 }
+    for i in 0..cached { x[i] = bank[(seed-19)*96000+i] }
+    let state = seed
+    let pos = cached
+    while pos < n {
+        let radius = (-2.0*uniform(mut state).ln()).sqrt()
+        let angle = std.f32.TAU * uniform(mut state)
+        x[pos] = radius * angle.cos()
+        x[pos+1] = radius * angle.sin()
+        pos += 2
+    }
+    let cycles: f64 = 0.0
+    let starts = Vec.new<f32>()
+    for f in pitch {
+        cycles += f.to_f64()/80.0
+        starts.push(cycles.fract().to_f32())
+    }
+    for r in 0..pitch.len() {
+        if pitch[r] <= 10.0 { continue }
+        let k = ((11000.0/pitch[r]).ceil()-1.0).min(64.0)
+        let ending = r+1 == pitch.len() || pitch[r+1] == 0.0
+        for j in 0..300 {
+            let at = r*300+j
+            let i = if j < 150 && r > 0 { r-1 } else { r }
+            let step = if i+1 < pitch.len() { pitch[i+1]/80.0 } else { 0.0 }
+            let p = (at.to_f32()+0.5)/300.0 - 0.5
+            let phase = starts[i] + (p-i.to_f32()).max(0.0)*step
+            let a = std.f32.PI * (phase-phase.round_ties_even())
+            let den = a.sin()
+            let t = if ending { ((149.0-j.to_f32())/23.0).clamp(0.0,1.0) } else { 1.0 }
+            let h = if den == 0.0 { 0.0 } else { (k*a).sin()*((k+1.0)*a).sin()/den }
+            let noise = x[at]
+            let c = (2.0*a).cos()
+            let s = (2.0*a).sin()
+            x[n+at] = noise*c
+            x[2*n+at] = noise*s
+            x[3*n+at] = noise*(c*c-s*s)
+            x[4*n+at] = noise*2.0*s*c
+            x[5*n+at] = h*0.1*t*t*(3.0-2.0*t)
+        }
+    }
+    x
+}
+
+priv fn interpolate(w: Window, row: [f32], offset: u64, i: u64) -> f32 {
+    let j = offset+w.band[i]
+    let t = w.fraction[i]
+    row[j]*(1.0-t)+row[j+1]*t
+}
+
+priv fn mix(w: Window, mut bins: Vec<Complex>, channels: Vec<Vec<Complex>>, row: [f32], freq: f32, voiced: bool) {
+    let turn = if voiced { cis(std.f32.PI*40.0/freq.max(60.0)*row[640].tanh()) } else { cis(0.0) }
+    let rotation = Complex { re: 1.0, im: 0.0 }
+    let offset: u64 = if w.n == 600 { 240 } else { 0 }
+    for i in 0..=(w.n/2) {
+        let gain = interpolate(w,row,offset,i).min(6.0).exp()
+        let re = channels[0][i].re
+        let im = channels[0][i].im
+        if voiced {
+            for j in 0..4 {
+                let g = interpolate(w,row,320+j*80,i)
+                re += channels[j+1][i].re*g
+                im += channels[j+1][i].im*g
+            }
+            let a = interpolate(w,row,80,i)
+            let b = interpolate(w,row,160,i)
+            let scale = interpolate(w,row,0,i).min(6.0).exp() / (a*a+b*b).sqrt().max(0.0001)
+            let phasor = Complex { re: a*scale, im: b*scale }
+            let h = multiply(multiply(channels[5][i],phasor),rotation)
+            re = re*gain+h.re
+            im = im*gain+h.im
+            rotation = multiply(rotation,turn)
+        } else {
+            re *= gain
+            im *= gain
+        }
+        // Conjugate the Hermitian spectrum for the inverse via a forward FFT.
+        if i == 0 || i == w.n/2 { im = 0.0 }
+        bins[i] = Complex { re: re, im: -im }
+        if i > 0 && i < w.n/2 { bins[w.n-i] = Complex { re: re, im: im } }
+    }
+}
+
+priv fn synthesize(w: Window, pitch: [f32], source: [f32], coef: [f32], mut samples: Vec<f32>) {
+    let n = samples.len()
+    let burst = w.n == 150
+    let width: u64 = if burst { 24 } else { 641 }
+    let input = zeroes(w.n)
+    let output = zeroes(w.n)
+    let channels = Vec.new<Vec<Complex>>()
+    for i in 0..6 { channels.push(zeroes(w.n)) }
+    let sum = Vec.filled<f32>(n,0.0)
+    let weights = Vec.filled<f32>(n,0.0)
+    for r in 0..=(n/w.hop) {
+        let center = r*w.hop
+        let half = w.n/2
+        let low = std.num.max(center,half)-half
+        let high = std.num.min(center+half,n)
+        let voiced = false
+        if !burst {
+            for j in (low/300)..((high+299)/300) {
+                if pitch[j] > 10.0 { voiced = true }
+            }
+        }
+        let count: u64 = if voiced { 6 } else { 1 }
+        for channel in 0..count {
+            for i in 0..w.n {
+                let j = if center+i < half { half-(center+i) } else { center+i-half }
+                if j >= n { j = 2*n-2-j }
+                let index = if burst { n-1-j } else { channel*n+j }
+                input[i] = Complex { re: source[index]*w.win[i], im: 0.0 }
+            }
+            transform(w,input,mut channels[channel],0,1,0)
+        }
+        let pos = std.num.min(r,n/w.hop-1)*width
+        mix(w,mut input,channels,coef[pos..pos+width],pitch[std.num.min(center/300,pitch.len()-1)],voiced)
+        transform(w,input,mut output,0,1,0)
+        for t in low..high {
+            let i = t+half-center
+            sum[t] += output[i].re*w.win[i]
+            weights[t] += w.win[i]*w.win[i]
+        }
+    }
+    for i in 0..n { samples[i] += sum[i]/(weights[i]*w.n.to_f32()) }
+}
+
+priv fn render(s: Spectra, bank: [f32], seed: u64) -> Vec<f32> {
+    let x = excitation(s.pitch,bank,seed)
+    let samples = Vec.filled<f32>(s.pitch.len()*300,0.0)
+    let hop: u64 = if s.main.len() == s.pitch.len()*641 { 300 } else { 150 }
+    synthesize(window(600,hop,80),s.pitch,x,s.main,mut samples)
+    synthesize(window(150,75,24),s.pitch,x,s.burst,mut samples)
+    samples
+}
+
+test "unvoiced unity gain reconstructs the noise including reflected edges" {
+    let pitch: Vec<f32> = [0.0,0.0]
+    let x = excitation(pitch,[],21)
+    let y = Vec.filled<f32>(600,0.0)
+    synthesize(window(600,150,80),pitch,x,Vec.filled<f32>(2564,0.0),mut y)
+    for i in 0..600 { assert (x[i]-y[i]).abs() < 0.00001 }
+}

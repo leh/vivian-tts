@@ -4,6 +4,8 @@
 
 **Offline German text-to-speech for Home Assistant.** Vivian turns a message into a WAV file or serves speech over the Wyoming protocol. The Rust executable includes the voice model and runs on a CPU. It uses a local copy of eSpeak NG for pronunciation. Your text and audio stay on your machine or your home network.
 
+An experimental [Blood CLI](blood/README.md) runs the same voice models and writes WAV files.
+
 ## Listen to Alltag
 
 | German announcement | Audio |

@@ -1,0 +1,103 @@
+namespace vivian
+
+priv extern service Speech {
+    fn ipa(text: [u8], mut out: [u8]) -> i32 = "vivian_ipa"
+}
+
+priv struct Phone {
+    symbol: str,
+    stress: u64,
+}
+
+priv fn phone(s: str) -> Phone {
+    let stress: u64 = if s.starts_with("ˈ") { 1 } else if s.starts_with("ˌ") { 2 } else { 0 }
+    let symbol = if stress == 0 { s.clone() } else { s[2..s.len()].clone() }
+    Phone { symbol: move symbol, stress: stress }
+}
+
+priv fn word(meta: std.json.Cursor, raw: str, mut tokens: Vec<Phone>) fails { std.json.Bad } {
+    let parts = Vec.new<Phone>()
+    let names = Vec.new<str>()
+    for piece in raw.split("_") {
+        if !piece.is_empty() {
+            let p = phone(piece)
+            names.push(p.symbol.clone())
+            parts.push(move p)
+        }
+    }
+    if parts.is_empty() { return }
+    if !tokens.is_empty() { tokens.push(phone("|")) }
+    let key = std.text.join(names," ")
+    if meta.field("words")?.opt_str(key)? is .Some(fixed) {
+        for s in fixed.split(" ") { tokens.push(phone(s)) }
+    } else {
+        let approx = meta.field("approx")?
+        for p in parts {
+            let stress = p.stress
+            let subs = approx.str_or(p.symbol,p.symbol)?
+            for s in subs.split(" ") {
+                tokens.push(Phone { symbol: s.clone(), stress: stress })
+                stress = 0
+            }
+        }
+    }
+}
+
+priv fn features(meta: std.json.Cursor, text: str) -> Vec<u64> needs { Speech, std.sys.Stdio } fails { std.Malformed, std.json.Bad } {
+    let tokens = Vec.new<Phone>()
+    let buf = Vec.filled<u8>(16384,0)
+    let pieces = text.replace("!",".").replace(",", ";,;").replace(".", ";.;").replace("?", ";?;")
+    for piece in pieces.split(";") {
+        let s = piece.trim()
+        if s.is_empty() { continue }
+        if s == "." || s == "," || s == "?" {
+            tokens.push(phone(s))
+            continue
+        }
+        let count = Speech.ipa(s,mut buf)
+        if count < 0 {
+            std.sys.Stdio.eprintln("eSpeak NG konnte keine Lautschrift erzeugen. VIVIAN_ESPEAK und VIVIAN_DATA prüfen.")
+            fail std.Malformed { at: 0 }
+        }
+        let ipa = std.text.from_utf8_slice(buf[0..count.to_u64()])?
+        for w in ipa.replace("(en)","").replace("(de)","").split(" ") {
+            word(meta,w,mut tokens)?
+        }
+    }
+    if tokens.len() > 250 { fail std.Malformed { at: 250 } }
+    let q: u64 = if text.contains("?") { 1 } else { 0 }
+    let rows: Vec<u64> = [2,0,0,0,0,0,q]
+    let gap: u64 = 0
+    let comma: u64 = 0
+    let vocab = meta.field("vocab")?
+    tokens.push(phone("<ende>"))
+    for token in tokens {
+        let t = token.symbol
+        if t == "," || t == "|" || t == "." || t == "?" {
+            gap = 1
+            if t == "," { comma = 1 }
+            continue
+        }
+        let prev = rows.len()-7
+        rows[prev+3] = gap
+        rows[prev+5] = comma
+        rows.push(vocab.field(t)?.as_u64()?)
+        rows.push(token.stress)
+        rows.push(gap)
+        rows.push(0)
+        rows.push(comma)
+        rows.push(0)
+        rows.push(q)
+        gap = 0
+        comma = 0
+    }
+    if rows.len() == 14 { fail std.Malformed { at: 0 } }
+    rows
+}
+
+test "whole word correction supplies primary stress" {
+    let meta = std.json.Cursor.new(r#"{"words":{"m a":"m ˈɑː"}}"#)
+    let tokens = Vec.new<Phone>()
+    word(meta,"m_a",mut tokens)?
+    assert tokens[1].symbol == "ɑː" && tokens[1].stress == 1
+}
